@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Breakout</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0d1c;color:#e8eaf6;font:16px system-ui,sans-serif;touch-action:none;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}canvas{background:#121733;border:2px solid #2a3263;border-radius:12px;max-width:96vw;max-height:72vh;aspect-ratio:3/4}.bar{display:flex;gap:18px;font-weight:600}.msg{color:#a5b4fc;min-height:1.4em;text-align:center;padding:0 10px}</style></head><body>
+<div class="bar"><span>Score <b id="s">0</b></span><span>Lives <b id="l">3</b></span><span>Level <b id="v">1</b></span></div>
+<canvas id="c" width="360" height="480" aria-label="Breakout board"></canvas><div class="msg" id="m">Move the mouse / drag / use ←→ to steer. Click or Space to launch.</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),$=id=>document.getElementById(id),COLS=8,ROWS=5,BW=40,BH=16;let bricks,px=150,PW=64,bx,by,vx,vy,lives,score,level,live,keys={};
+function build(){bricks=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)bricks.push({x:20+c*(BW+2.5),y:50+r*(BH+4),a:true,h:r})}
+function newGame(){lives=3;score=0;level=1;build();ready();ui()}
+function ready(){live=false;bx=px+PW/2;by=440;vx=0;vy=0}
+function ui(){$('s').textContent=score;$('l').textContent=lives;$('v').textContent=level}
+function launch(){if(live)return;if(lives<=0)newGame();live=true;$('m').textContent='';const a=(Math.random()-.5)*1;vx=4*Math.sin(a)+(Math.random()<.5?-1:1);vy=-(4.4+level*.4)}
+function setPx(clientX){const r=cv.getBoundingClientRect();px=Math.max(0,Math.min(360-PW,(clientX-r.left)/r.width*360-PW/2))}
+cv.addEventListener('pointermove',e=>setPx(e.clientX));cv.addEventListener('pointerdown',e=>{setPx(e.clientX);launch()});
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();launch()}if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key]=false});
+const col=['#ef4444','#f97316','#eab308','#22c55e','#3b82f6'];
+function tick(){if(keys.ArrowLeft||keys.a)px=Math.max(0,px-7);if(keys.ArrowRight||keys.d)px=Math.min(360-PW,px+7);
+if(live){bx+=vx;by+=vy;if(bx<6||bx>354){vx=-vx;bx=Math.max(6,Math.min(354,bx))}if(by<6){vy=-vy;by=6}
+if(vy>0&&by>452&&by<466&&bx>px-4&&bx<px+PW+4){const o=(bx-(px+PW/2))/(PW/2);const s=Math.hypot(vx,vy);vx=s*.8*o+vx*.2;vy=-Math.sqrt(Math.max(1,s*s-vx*vx));by=452}
+for(const b of bricks){if(!b.a)continue;if(bx>b.x-5&&bx<b.x+BW+5&&by>b.y-5&&by<b.y+BH+5){b.a=false;score+=10*(ROWS-b.h);const fromSide=Math.min(Math.abs(bx-b.x),Math.abs(bx-b.x-BW))<Math.min(Math.abs(by-b.y),Math.abs(by-b.y-BH));if(fromSide)vx=-vx;else vy=-vy;ui();break}}
+if(!bricks.some(b=>b.a)){level++;build();ready();ui();$('m').textContent='Level '+level+' — click or Space to launch.'}
+if(by>490){lives--;ui();ready();$('m').textContent=lives>0?'Missed! Click or Space to launch.':'Game over — click or Space to play again.'}}
+else bx=px+PW/2;
+x.fillStyle='#121733';x.fillRect(0,0,360,480);bricks.forEach(b=>{if(b.a){x.fillStyle=col[b.h];x.fillRect(b.x,b.y,BW,BH)}});
+x.fillStyle='#c4b5fd';x.fillRect(px,458,PW,10);x.fillStyle='#fff';x.beginPath();x.arc(bx,live?by:452,6,0,7);x.fill();requestAnimationFrame(tick)}
+newGame();tick();
+</script></body></html>

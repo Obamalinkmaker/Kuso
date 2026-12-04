@@ -1,0 +1,15 @@
+services:
+  kuso:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      COOKIE_SECURE: auto
+      SCRAMJET_ENABLED: "true"
+      SCRAMJET_REQUIRE_LOGIN: "false"
+      # Safer proxy: serve it from its own hostname that points at this same container, then set both:
+      # SCRAMJET_ORIGIN: https://proxy.example.com
+      # SCRAMJET_MAIN_ORIGIN: https://kuso.example.com
+    volumes: ["kuso-data:/data"]
+    restart: unless-stopped
+volumes:
+  kuso-data:
