@@ -1,0 +1,184 @@
+{
+  "tracks": [
+    {
+      "id": "daybreak",
+      "title": "Daybreak",
+      "artist": "Tanner Helland",
+      "file": "/audio/daybreak.mp3",
+      "duration": 114.1,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "fate",
+      "title": "Fate",
+      "artist": "Tanner Helland",
+      "file": "/audio/fate.mp3",
+      "duration": 110.7,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "find-you",
+      "title": "Find You",
+      "artist": "Tanner Helland",
+      "file": "/audio/find-you.mp3",
+      "duration": 102.7,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "hidden-tears",
+      "title": "Hidden Tears",
+      "artist": "Tanner Helland",
+      "file": "/audio/hidden-tears.mp3",
+      "duration": 105.6,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "a-memory-away",
+      "title": "A Memory Away",
+      "artist": "Tanner Helland",
+      "file": "/audio/a-memory-away.mp3",
+      "duration": 125.5,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "clowns",
+      "title": "Clowns",
+      "artist": "Tanner Helland",
+      "file": "/audio/clowns.mp3",
+      "duration": 144.6,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "cyaron-s-gate",
+      "title": "Cyaron's Gate",
+      "artist": "Tanner Helland",
+      "file": "/audio/cyaron-s-gate.mp3",
+      "duration": 147.4,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "from-here",
+      "title": "From Here",
+      "artist": "Tanner Helland",
+      "file": "/audio/from-here.mp3",
+      "duration": 164,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "dark-knight",
+      "title": "Dark Knight",
+      "artist": "Tanner Helland",
+      "file": "/audio/dark-knight.mp3",
+      "duration": 184.8,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "assault-on-mist-castle",
+      "title": "Assault on Mist Castle",
+      "artist": "Tanner Helland",
+      "file": "/audio/assault-on-mist-castle.mp3",
+      "duration": 160.8,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "home",
+      "title": "Home",
+      "artist": "Tanner Helland",
+      "file": "/audio/home.mp3",
+      "duration": 89.8,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "remember",
+      "title": "Remember",
+      "artist": "Tanner Helland",
+      "file": "/audio/remember.mp3",
+      "duration": 62.6,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "the-forest-awakes",
+      "title": "The Forest Awakes",
+      "artist": "Tanner Helland",
+      "file": "/audio/the-forest-awakes.mp3",
+      "duration": 125.4,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "wild-waters",
+      "title": "Wild Waters",
+      "artist": "Tanner Helland",
+      "file": "/audio/wild-waters.mp3",
+      "duration": 81.8,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "lost-islands",
+      "title": "Lost Islands",
+      "artist": "Tanner Helland",
+      "file": "/audio/lost-islands.mp3",
+      "duration": 94.1,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "nevermore",
+      "title": "Nevermore",
+      "artist": "Tanner Helland",
+      "file": "/audio/nevermore.mp3",
+      "duration": 146.4,
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), music by Tanner Helland; re-encoded to 96 kbps MP3",
+      "source": "https://github.com/tannerhelland/free-music"
+    },
+    {
+      "id": "mountain-drift",
+      "title": "Mountain Drift",
+      "artist": "Kuso Originals",
+      "file": "/audio/mountain-drift.mp3",
+      "duration": 44.2,
+      "bpm": 70,
+      "license": "CC0 1.0 (original composition generated for Kuso)"
+    },
+    {
+      "id": "neon-arcade",
+      "title": "Neon Arcade",
+      "artist": "Kuso Originals",
+      "file": "/audio/neon-arcade.mp3",
+      "duration": 43,
+      "bpm": 120,
+      "license": "CC0 1.0 (original composition generated for Kuso)"
+    },
+    {
+      "id": "low-tide",
+      "title": "Low Tide",
+      "artist": "Kuso Originals",
+      "file": "/audio/low-tide.mp3",
+      "duration": 43,
+      "bpm": 60,
+      "license": "CC0 1.0 (original composition generated for Kuso)"
+    },
+    {
+      "id": "starlight-run",
+      "title": "Starlight Run",
+      "artist": "Kuso Originals",
+      "file": "/audio/starlight-run.mp3",
+      "duration": 41.4,
+      "bpm": 100,
+      "license": "CC0 1.0 (original composition generated for Kuso)"
+    }
+  ]
+}

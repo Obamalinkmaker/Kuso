@@ -1,0 +1,23 @@
+# Render blueprint: New + > Blueprint, pick this repo. Kuso needs a Node web service (it has a server), not a static site.
+services:
+  - type: web
+    name: kuso
+    runtime: node
+    plan: free            # free works, but sleeps when idle and forgets accounts on every deploy; use a paid plan + disk below to keep data
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0    # node:sqlite needs Node 22.5 or newer
+      - key: OWNER_PASSWORD
+        sync: false       # you will be asked for it in the dashboard
+      - key: AUDIUS_API_KEY
+        sync: false
+      # Paid plans only: uncomment so accounts and chat survive restarts.
+      # - key: DB_PATH
+      #   value: /data/kuso.sqlite
+    # disk:
+    #   name: kuso-data
+    #   mountPath: /data
+    #   sizeGB: 1

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web Proxy (Scramjet) · Kuso</title>
+  <link rel="stylesheet" href="/scramjet/style.css">
+</head>
+<body>
+  <header>
+    <a href="/#/proxy" class="back">← Back to Kuso</a>
+    <form id="sj-form" autocomplete="off">
+      <input id="sj-address" type="text" placeholder="Search or enter a web address" aria-label="Web address" spellcheck="false" required>
+      <button type="submit">Go</button>
+    </form>
+  </header>
+  <main>
+    <p id="sj-status" role="status">Checking…</p>
+    <div id="sj-frame-wrapper" hidden>
+      <div id="sj-frame-url" class="url"></div>
+      <iframe id="sj-frame" title="Proxied page"></iframe>
+    </div>
+    <div id="sj-error-box" hidden><b id="sj-error"></b><pre id="sj-error-code"></pre></div>
+    <p class="note">Powered by <a href="https://github.com/MercuryWorkshop/scramjet" target="_blank" rel="noopener noreferrer">Scramjet</a> (AGPL-3.0). Sites you open here are fetched through this KUSO server.</p>
+  </main>
+  <script src="/scramjet/app.js" defer></script>
+</body>
+</html>

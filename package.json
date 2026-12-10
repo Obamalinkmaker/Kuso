@@ -1,0 +1,44 @@
+{
+  "name": "kuso-fullstack",
+  "version": "2.0.0",
+  "description": "Kuso: browser hub with games, apps, a tabbed browser and Audius music, backed by a Node.js + SQLite server.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "optionalDependencies": {
+    "@mercuryworkshop/proxy-bootstrap": "^0.0.5",
+    "@mercuryworkshop/wisp-js": "0.4.1",
+    "@mercuryworkshop/scramjet": "https://github.com/MercuryWorkshop/scramjet/releases/download/v1.1.0/mercuryworkshop-scramjet-1.1.0.tgz",
+    "@mercuryworkshop/libcurl-transport": "^1.5.2",
+    "@mercuryworkshop/bare-mux": "^2.1.7"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "migrate": "node --disable-warning=ExperimentalWarning server/migrate.js",
+    "check": "node scripts/check-syntax.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js test/play.test.js test/migrate-music.test.js test/scramjet.test.js test/shortcuts.test.js test/guard.test.js test/cloud.test.js test/translate.test.js test/themes.test.js test/avatar.test.js test/browser-state.test.js test/profile.test.js test/owner.test.js",
+    "test:e2e": "node --disable-warning=ExperimentalWarning test/e2e.mjs",
+    "setup": "node scripts/setup.mjs",
+    "flatten-covers": "node scripts/flatten-covers.mjs",
+    "check-games": "node scripts/check-games.mjs",
+    "test:features": "node --disable-warning=ExperimentalWarning test/features-ui.mjs",
+    "test:apps": "node --disable-warning=ExperimentalWarning test/apps-inapp-ui.mjs",
+    "test:aero": "node --disable-warning=ExperimentalWarning test/aero-ui.mjs",
+    "test:relay": "node --disable-warning=ExperimentalWarning test/relay-ui.mjs",
+    "test:music": "node --disable-warning=ExperimentalWarning test/music-ui.mjs",
+    "test:avatar": "node --disable-warning=ExperimentalWarning test/avatar-ui.mjs",
+    "test:fuzz": "node --disable-warning=ExperimentalWarning test/fuzz-api.mjs",
+    "test:bio": "node --disable-warning=ExperimentalWarning test/bio-ui.mjs",
+    "test:engines": "node --disable-warning=ExperimentalWarning test/engines-ui.mjs",
+    "test:homestyle": "node --disable-warning=ExperimentalWarning test/homestyle-ui.mjs",
+    "test:sweep": "node --disable-warning=ExperimentalWarning test/sweep-ui.mjs",
+    "test:geforce": "node test/geforce-ui.mjs",
+    "test:wallpaper": "node test/wallpaper-video-ui.mjs",
+    "test:look": "node --disable-warning=ExperimentalWarning test/look-ui.mjs",
+    "test:more2": "node --disable-warning=ExperimentalWarning test/more2-ui.mjs",
+    "test:more": "node --disable-warning=ExperimentalWarning test/more-ui.mjs",
+    "test:owner": "node --disable-warning=ExperimentalWarning test/owner-games-ui.mjs"
+  }
+}

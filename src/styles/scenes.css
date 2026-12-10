@@ -1,0 +1,3 @@
+/* Optional particle layer (Settings > Effects). Order of the fixed layers: #wall -2, #wall-overlay -1, #fx -1. */
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+#fx[hidden] { display: none; }

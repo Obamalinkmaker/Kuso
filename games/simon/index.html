@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pattern Pads</title>
+<style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0a0d1c;color:#e8eaf6;font:16px system-ui,sans-serif;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;min-height:100vh}.bar{display:flex;gap:16px;align-items:center;font-weight:600}button.n{padding:8px 14px;border:0;border-radius:8px;background:#8b5cf6;color:#fff;font-weight:600}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(86vw,340px);aspect-ratio:1}.p{border:0;border-radius:18px;opacity:.55;transition:opacity .1s,transform .1s}.p.on{opacity:1;transform:scale(1.03);box-shadow:0 0 28px currentColor}.p:focus-visible{outline:3px solid #fff}
+.p0{background:#22c55e;color:#22c55e}.p1{background:#ef4444;color:#ef4444}.p2{background:#eab308;color:#eab308}.p3{background:#3b82f6;color:#3b82f6}.msg{min-height:1.4em;color:#a5b4fc}@media (prefers-reduced-motion:reduce){.p{transition:none}}</style></head><body>
+<div class="bar"><span>Round <b id="r">0</b></span><span>Best <b id="b">0</b></span><button class="n" id="new">Start</button></div>
+<div id="g" role="group" aria-label="Four pads"></div><div class="msg" id="m" aria-live="polite">Watch the pattern, then repeat it.</div>
+<script>
+const $=id=>document.getElementById(id),F=[329.6,261.6,220,164.8];let seq=[],pos=0,accept=false,best=0,ac;const pads=[];
+for(let i=0;i<4;i++){const b=document.createElement('button');b.className='p p'+i;b.setAttribute('aria-label','Pad '+['green','red','yellow','blue'][i]);b.addEventListener('pointerdown',e=>{e.preventDefault();press(i)});b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press(i)}});$('g').appendChild(b);pads.push(b)}
+function tone(i,ms){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=F[i];o.type='sine';g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));async function flash(i,ms=420){pads[i].classList.add('on');tone(i,ms);await sleep(ms);pads[i].classList.remove('on');await sleep(120)}
+async function play(){accept=false;$('m').textContent='Watch…';await sleep(500);for(const i of seq)await flash(i,Math.max(180,420-seq.length*14));pos=0;accept=true;$('m').textContent='Your turn.'}
+function add(){seq.push(Math.floor(Math.random()*4));$('r').textContent=seq.length;play()}
+async function press(i){if(!accept)return;accept=false;await flash(i,200);
+if(i!==seq[pos]){if(seq.length-1>best){best=seq.length-1;$('b').textContent=best}$('m').textContent='Wrong pad — you reached round '+(seq.length)+'. Press Start to retry.';seq=[];return}
+pos++;if(pos===seq.length){$('m').textContent='Nice!';await sleep(500);add()}else accept=true}
+$('new').addEventListener('click',()=>{seq=[];$('r').textContent=0;add();$('new').textContent='Restart'});
+</script></body></html>

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lights Out</title>
+<style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0a0d1c;color:#e8eaf6;font:16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;min-height:100vh}
+.bar{display:flex;gap:16px;font-weight:600;flex-wrap:wrap;justify-content:center;align-items:center}
+button.n,select{padding:8px 14px;border:0;border-radius:8px;background:#8b5cf6;color:#fff;font:600 15px system-ui;cursor:pointer}
+canvas{background:#121733;border:2px solid #2a3263;border-radius:12px;max-width:94vw;max-height:70vh;touch-action:none}
+.msg{min-height:1.4em;color:#a5b4fc;text-align:center}:focus-visible{outline:3px solid #22d3ee}
+#g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(92vw,340px)}.l{aspect-ratio:1;border:0;border-radius:12px;background:#1d2450;cursor:pointer;transition:background .1s}.l.on{background:#facc15;box-shadow:0 0 14px #facc1588}</style></head><body>
+<div class="bar"><span>Moves <b id="mv">0</b></span><span>Level <b id="lv">1</b></span><button class="n" id="new">New puzzle</button></div>
+<div id="g" role="grid" aria-label="Lights Out board"></div><div class="msg" id="m" aria-live="polite">Turn every light off. Tapping a light flips it and its neighbours.</div>
+<script>
+const $=id=>document.getElementById(id);
+function getBest(k){try{return +localStorage.getItem('kuso-'+k)||0}catch(e){return 0}}
+function setBest(k,v){try{localStorage.setItem('kuso-'+k,v)}catch(e){}}
+const N=5;let b,mv,lv=1,won;
+function flip(i,arr){const r=Math.floor(i/N),c=i%N;for(const [dr,dc] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)arr[rr*N+cc]=!arr[rr*N+cc]}}
+function paint(){const g=$('g');g.textContent='';b.forEach((v,i)=>{const e=document.createElement('button');e.className='l'+(v?' on':'');e.setAttribute('aria-label','Row '+(Math.floor(i/N)+1)+' column '+(i%N+1)+', '+(v?'on':'off'));e.addEventListener('click',()=>tap(i));g.appendChild(e)})}
+function tap(i){if(won)return;flip(i,b);mv++;$('mv').textContent=mv;paint();if(b.every(v=>!v)){won=true;lv++;$('m').textContent='Solved in '+mv+' moves! Press New puzzle for level '+lv+'.'}}
+function reset(){b=Array(N*N).fill(false);const n=Math.min(3+lv*2,16);const idx=[...Array(N*N).keys()].sort(()=>Math.random()-.5).slice(0,n);idx.forEach(i=>flip(i,b));if(b.every(v=>!v))flip(12,b);mv=0;won=false;$('mv').textContent=0;$('lv').textContent=lv;$('m').textContent='Turn every light off. Tapping a light flips it and its neighbours.';paint()}
+$('new').addEventListener('click',reset);reset();
+</script></body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0b0c">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Kuso - a browser-based gaming and entertainment platform: games, music, apps and a browser-style start page.">
+  <title>Kuso</title>
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="/src/styles/browser.css">
+  <link rel="stylesheet" href="/src/styles/polish.css">
+  <link rel="stylesheet" href="/src/styles/scenes.css">
+  <link rel="stylesheet" href="/src/styles/advanced.css">
+  <link rel="stylesheet" href="/src/styles/refine.css">
+  <link rel="stylesheet" href="/src/styles/homestyles.css">
+  <link rel="stylesheet" href="/src/styles/kuso.css">
+  
+</head>
+<body>
+  <div id="wall" aria-hidden="true"></div>
+  <div id="wall-overlay" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true" hidden></canvas>
+  <a class="skip" href="#view">Skip to content</a>
+
+  <div id="app">
+    <header id="topbar">
+      <button id="menu-btn" class="icon-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"></button>
+      <a class="brand" href="#/home" aria-label="Kuso home"><span class="logo" aria-hidden="true"></span><span>Kuso</span></a>
+    </header>
+    <div id="scrim" hidden></div>
+    <div id="miniplayer" hidden></div>
+    <nav id="sidebar" aria-label="Primary"></nav>
+    <main id="view" tabindex="-1" aria-live="polite"></main>
+  </div>
+
+  <div id="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p style="padding:2rem;color:#e8eaf6;font-family:system-ui">Kuso needs JavaScript to run. Please enable it and reload.</p></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
