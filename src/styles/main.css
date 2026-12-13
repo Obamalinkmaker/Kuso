@@ -287,3 +287,139 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 @media (max-width: 520px) { .account-page { margin-top: .6rem; } .account-card { border-radius: 18px; } .account-signed-in { align-items: flex-start; } }
 
 #wall video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+
+
+/* Kuso Movies — live embedded catalogue */
+.movies-live-page {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 1360px);
+  min-height: calc(100vh - 2rem);
+  margin: 0 auto;
+  padding: clamp(.8rem, 2.8vw, 2rem);
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 24px;
+  background: linear-gradient(155deg, #190b17 0%, #100a14 52%, #0c0a16 100%);
+  color: #f6f4f6;
+  box-shadow: 0 24px 80px rgba(0,0,0,.22);
+}
+.movies-live-bg {
+  position: absolute;
+  z-index: -1;
+  width: 38rem;
+  height: 38rem;
+  top: -23rem;
+  left: -12rem;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255,35,70,.22), transparent 68%);
+}
+.movies-live-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  padding: .2rem 0 1.4rem;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.movies-live-brand {
+  font-size: 1.8rem;
+  font-weight: 900;
+  letter-spacing: -.06em;
+}
+.movies-live-brand span { color: #ff2d45; text-shadow: 0 0 14px rgba(255,45,69,.7); }
+.movies-live-header-actions { margin-left: auto; }
+.movies-live-intro {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.5rem, 4vw, 3rem) 0 1.3rem;
+}
+.movies-eyebrow {
+  margin: 0 0 .55rem;
+  color: #ff6879;
+  font-size: .7rem;
+  font-weight: 850;
+  letter-spacing: .16em;
+}
+.movies-live-intro h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.02;
+  letter-spacing: -.05em;
+}
+.movies-live-subtitle { margin: .75rem 0 0; color: #aaa3b0; }
+.movies-live-tools { display: flex; gap: .6rem; flex-wrap: wrap; }
+.movies-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 44px;
+  padding: .7rem 1rem;
+  border-radius: 13px;
+  font-size: .84rem;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .2s, filter .2s, box-shadow .2s;
+}
+.movies-action:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.movies-action-primary {
+  color: #fff;
+  background: linear-gradient(180deg,#ff4d60,#e20f2b);
+  box-shadow: 0 8px 24px rgba(255,35,65,.28), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.movies-action-glass {
+  color: #f6f4f6;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.07);
+}
+.movies-live-note {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin: .4rem 0 1.2rem;
+  padding: .95rem 1rem;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 15px;
+  background: rgba(18,15,25,.72);
+  color: #c9c3cf;
+  font-size: .84rem;
+  line-height: 1.55;
+}
+.movies-live-note svg { flex: none; color: #ff6879; }
+.movies-live-note p { margin: 0; }
+.movies-live-frame-wrap {
+  position: relative;
+  min-height: 620px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 18px;
+  background: #0c0910;
+  box-shadow: 0 0 30px rgba(255,35,65,.08), inset 0 0 24px rgba(255,255,255,.025);
+}
+.movies-live-frame {
+  display: block;
+  width: 100%;
+  height: min(78vh, 900px);
+  min-height: 620px;
+  border: 0;
+  background: #0c0910;
+}
+.movies-status {
+  margin: .75rem .2rem 0;
+  color: #948c9b;
+  font-size: .76rem;
+}
+@media (max-width: 700px) {
+  .movies-live-page { padding: .85rem; border-radius: 17px; }
+  .movies-live-header { gap: .8rem; }
+  .movies-live-header-actions { margin-left: auto; }
+  .movies-live-intro { align-items: flex-start; flex-direction: column; }
+  .movies-live-frame-wrap, .movies-live-frame { min-height: 70vh; height: 70vh; }
+}
+

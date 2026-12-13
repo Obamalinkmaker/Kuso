@@ -5,7 +5,10 @@ export const CATEGORIES = ['Arcade', 'Action', 'Shooter', 'Racing', 'Sports', 'P
 
 export const titleKey = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '');
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const isLocalPath = (p) => typeof p === 'string' && /^\/[A-Za-z0-9._~\-/]+$/.test(p) && !p.includes('..');
+const isLocalPath = (p) => {
+  if (typeof p !== 'string' || !/^\/(?:[A-Za-z0-9._~\-/]|%[0-9A-Fa-f]{2})+$/.test(p) || p.includes('..')) return false;
+  try { const d = decodeURIComponent(p); return !d.includes('..') && !d.includes('\\') && !d.includes('\0') && !d.includes('//'); } catch { return false; }
+};
 const isHttps = (p) => { try { return new URL(p).protocol === 'https:'; } catch { return false; } };
 
 /** Validate and normalise one raw catalogue entry. Returns { ok, game } or { ok:false, error }. */

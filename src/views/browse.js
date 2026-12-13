@@ -9,6 +9,7 @@ import { openMenu, contextMenu } from '../lib/menu.js';
 import { GROUP_COLORS, PERMISSIONS } from '../lib/browser.js';
 import { createOmnibar } from './omnibar.js';
 import { createLibrary } from './library.js';
+import { createDisguise } from '../lib/disguise.js';
 import { appTile } from './home.js';
 import { readableDocs, langName } from '../lib/translate.js';
 import { openTranslate } from '../lib/translate-ui.js';
@@ -56,6 +57,7 @@ export async function render(root, ctx) {
   const extBtn = h('a', { class: 'icon-btn hide-sm', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open in a new browser tab', title: 'Open in a new browser tab' }, icon('external'));
   const libBtn = ibtn('bookmark', 'Bookmarks, history and site settings', () => { libraryOpen = !libraryOpen; ctx.store.set('browser.libraryOpen', libraryOpen); paintLibraryToggle(); }, { attrs: { 'aria-pressed': 'false' } });
   const moreBtn = ibtn('dots', 'More browser actions', () => openMore(moreBtn));
+  const disguise = createDisguise();
   const navbar = h('div', { class: 'navbar', role: 'toolbar', 'aria-label': 'Browser controls' }, backBtn, fwdBtn, reloadBtn, homeBtn, h('div', { class: 'addr' }, bar.el), starBtn, viewBtn, translateBtn, permBtn, fsBtn, extBtn, libBtn, moreBtn);
 
   const library = createLibrary(ctx, { onOpen: (url) => navigate(url), onChange: () => { paintTabs(); paintChrome(); } });
@@ -289,7 +291,7 @@ export async function render(root, ctx) {
       ctx.health().then((hl) => { if (!hl?.features?.scramjet && rec.state === 'loaded') notice.append(h('span', { class: 'muted small', text: ' The Scramjet proxy is not running on this server, so blocked sites cannot be opened here. It starts with the server: run "npm install" in the project folder and restart; the first lines the server prints say why if it cannot start.' })); }).catch(() => {}); if (b.activeId === t.id) setLoading(false); });
     if (sjPending) scramjetEmbedUrl(url).then((u) => { if (frame.isConnected || frame.src === 'about:blank') frame.src = u; });
     rec.frame = frame; rec.cleanup = () => { clearTimeout(slow); frame.src = 'about:blank'; };
-    wrap.append(notice, frame);
+    wrap.append(notice, frame); disguise.cover(wrap);
     return rec;
   }
 
@@ -348,5 +350,5 @@ export async function render(root, ctx) {
     else if (/^[1-9]$/.test(e.key)) { const tab = b.tabs[Number(e.key) - 1]; if (tab) { e.preventDefault(); b.activate(tab.id); } }
   };
   document.addEventListener('keydown', onKey);
-  return () => { unsub(); document.removeEventListener('keydown', onKey); cleanups.forEach((fn) => fn()); for (const id of [...frames.keys()]) destroyFrame(id); if (document.fullscreenElement === stage) document.exitFullscreen?.(); };
+  return () => { unsub(); disguise.destroy(); document.removeEventListener('keydown', onKey); cleanups.forEach((fn) => fn()); for (const id of [...frames.keys()]) destroyFrame(id); if (document.fullscreenElement === stage) document.exitFullscreen?.(); };
 }

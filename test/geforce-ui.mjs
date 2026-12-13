@@ -13,6 +13,7 @@ ok(await p.locator('iframe.cloud-frame').count() === 1, 'CloudMoon is the defaul
 await p.click('[data-service-tab="geforcenow"]'); await p.waitForSelector('[data-service="geforcenow"]');
 await p.route('https://play.geforcenow.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<body>gfn</body>' })); await p.waitForSelector('iframe[data-service="geforcenow"]'); ok((await p.getAttribute('iframe[data-service="geforcenow"]', 'src')) === 'https://play.geforcenow.com/', 'GeForce NOW is an iframe of its own site');
 ok((await p.getAttribute('#gfn-tab', 'href')) === 'https://play.geforcenow.com/' && (await p.getAttribute('#gfn-tab', 'target')) === '_blank', 'new-tab link points at play.geforcenow.com');
+{ const [pop] = await Promise.all([p.waitForEvent('popup', { timeout: 5000 }), p.click('#geforcenow-window')]); await pop.waitForLoadState().catch(() => {}); ok(pop && !pop.isClosed(), 'Open in its own window opens a separate window (the sandbox blocks the site itself)'); await pop.close(); }
 await p.click('#gfn-kuso'); await p.waitForFunction(() => location.hash.startsWith('#/browse'));
 const url = await p.evaluate(() => window.__kuso.browser.urlOf(window.__kuso.browser.active)); ok(url === 'https://play.geforcenow.com/', 'opens in the Kuso browser: ' + url);
 await p.goto(base + '/#/apps'); await p.waitForSelector('.app-tile'); ok((await p.locator('.app-tile', { hasText: 'GeForce NOW' }).count()) >= 1, 'GeForce NOW is in Apps');

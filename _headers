@@ -30,6 +30,13 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
 
+/custom/*
+  Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads; default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval' https:; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+  Access-Control-Allow-Origin: *
+
 /x/*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data:; object-src 'none'; worker-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'
   Access-Control-Allow-Origin: *

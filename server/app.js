@@ -22,7 +22,7 @@ import { createMusicDb, loadBuiltin } from './services/music-db.js';
 
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
-export function createApp(cfg, { fetchImpl, scramjet = null } = {}) {
+export function createApp(cfg, { fetchImpl, scramjet = null, backupStatus = null } = {}) {
   const { db, applied } = openDb(cfg.dbPath, join(cfg.root, 'migrations'));
   const audius = createAudius(cfg, { fetchImpl });
   const play = createPlay(cfg, { fetchImpl });
@@ -45,7 +45,7 @@ export function createApp(cfg, { fetchImpl, scramjet = null } = {}) {
     let res;
     try {
       if (path === '/api/health') {
-        res = json({ ok: true, service: 'kuso', features: { accounts: true, chat: true, music: true, cloud: true, translate: cfg.translate.provider !== 'none', scramjet: !!scramjet }, scramjetOrigin: gate?.proxyOrigin || null, scramjetLogin: !!gate, scramjetOpen: !!gate && !cfg.scramjet.requireLogin });
+        res = json({ ok: true, service: 'kuso', features: { accounts: true, chat: true, music: true, cloud: true, translate: cfg.translate.provider !== 'none', scramjet: !!scramjet }, scramjetOrigin: gate?.proxyOrigin || null, scramjetLogin: !!gate, scramjetOpen: !!gate && !cfg.scramjet.requireLogin, backup: backupStatus ? backupStatus() : { enabled: false } });
       }
       else if (path === '/api/scramjet/ticket' && req.method === 'POST') { if (!gate) throw httpError(404, 'not_found', 'The web proxy is not enabled.'); { const u = requireUser(ctx, req); if (!u.can_proxy) { ctx.sec.log('proxy_refused', { ip: ctx.ip, owner: u.name_key }); throw httpError(403, 'proxy_not_allowed', 'The web proxy is not available for this account.'); } res = json({ ok: true, ...gate.issueTicket(u.name_key) }); } }
       else if (path === '/api/chat') res = await handleChat(req, ctx);

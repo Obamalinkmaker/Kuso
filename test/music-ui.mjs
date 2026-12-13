@@ -8,14 +8,14 @@ let failed = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + 
 const mock = await startMockAudius(join(ROOT, 'audio'));
 const app = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'm-')), 't.sqlite'), AUDIUS_API_BASE: mock.base, AUDIUS_ALLOW_PRIVATE: 'true', AUDIUS_API_KEY: 'k', QUIET: '1' }));
 await new Promise((r) => app.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${app.server.address().port}`;
-const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const p = await (await b.newContext({ viewport: { width: 1200, height: 800 } })).newPage();
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const p = await (await b.newContext({ viewport: { width: 1200, height: 800 } })).newPage(); await p.addInitScript(() => { try { localStorage.setItem('kuso:custom.full.music/player.html', 'false'); } catch {} }); // keep the shipped full-screen custom player from opening over the page under test
 const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
 await p.addInitScript(() => { window.__audios = []; const A = window.Audio; window.Audio = function (...a) { const el = new A(...a); window.__audios.push(el); return el; }; window.Audio.prototype = A.prototype; });
 const time = () => p.evaluate(() => window.__audios[0]?.currentTime || 0);
 try {
   await p.goto(base + '/#/music'); await p.waitForSelector('.track-row, .card');
   ok(/Trending on Kuso|Trending on Audius/.test(await p.innerText('#view')), 'Discover shows Audius trending');
-  ok(!/SoundCloud|Movies/.test(await p.innerText('body')), 'no SoundCloud or Movies anywhere in the page');
+  ok(!/SoundCloud/.test(await p.innerText('body')), 'no SoundCloud anywhere in the page');
   await p.click('button[aria-label^="Play Daybreak"]'); await p.waitForFunction(() => (window.__audios[0]?.currentTime || 0) > 0.3, null, { timeout: 15000 });
   ok(/\/api\/music\/stream\/TRK1/.test(await p.evaluate(() => window.__audios[0].src)), 'an Audius track plays through the server stream');
   await p.fill('input[aria-label="Search music"]', 'premium'); await p.keyboard.press('Enter'); await p.waitForSelector('.track-row.unavailable');

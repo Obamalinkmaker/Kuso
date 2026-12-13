@@ -8,7 +8,11 @@ let unsub = null;
 export function renderMini(host, ctx, show) {
   if (unsub) { unsub(); unsub = null; }
   const p = ctx.player;
-  if (!show || !p.current) { host.hidden = true; host.classList.remove('expanded'); clear(host); return; }
+  if (!show || !p.current || !p.engaged) {
+    host.hidden = true; host.classList.remove('expanded'); clear(host);
+    if (show) unsub = p.subscribe(() => { if (p.current && p.engaged) renderMini(host, ctx, show); }); // appears as soon as you press play
+    return;
+  }
   host.hidden = false;
   let expanded = ctx.store.get('music.miniExpanded', false) === true;
   const art = h('img', { alt: '', width: 44, height: 44 });
@@ -37,7 +41,7 @@ export function renderMini(host, ctx, show) {
     clear(expandBtn).append(icon(expanded ? 'down' : 'up')); const l = expanded ? 'Collapse the player' : 'Expand the player'; expandBtn.setAttribute('aria-label', l); expandBtn.title = l; expandBtn.setAttribute('aria-expanded', String(expanded));
   }
   const paint = () => {
-    const t = p.current; if (!t) { host.hidden = true; return; }
+    const t = p.current; if (!t || !p.engaged) { host.hidden = true; return; }
     host.hidden = false;
     art.src = t.art || ''; art.style.visibility = t.art ? 'visible' : 'hidden';
     title.textContent = t.title;

@@ -146,6 +146,7 @@ export async function render(root, ctx) {
       maxlength: PASS_MAX, placeholder: ''
     }) : null;
 
+    if (!signup) { try { const last = localStorage.getItem('kuso:lastUser'); if (last) username.input.value = last; } catch { /* storage unavailable */ } } // remembers the name only, never the password
     username.input.addEventListener('input', () => {
       if (signup && username.input.value.trim().length >= NAME_MIN) {
         const result = validateUsername(username.input.value);
@@ -159,7 +160,7 @@ export async function render(root, ctx) {
 
     const submit = h('button', { class: 'btn primary account-submit', type: 'submit' },
       signup ? 'Create account' : 'Log in');
-    const form = h('form', { class: 'account-form', novalidate: '' },
+    const form = h('form', { class: 'account-form', novalidate: '', method: 'post', action: '#/account', id: signup ? 'signup-form' : 'login-form' },
       username.wrap, password.wrap, confirm?.wrap,
       signup ? h('p', { class: 'account-form-note', text: `Use at least ${PASS_MIN} characters for your password. Choose a username with letters, numbers, dots, dashes or underscores.` }) : null,
       msg,
@@ -193,6 +194,8 @@ export async function render(root, ctx) {
         return;
       }
       toast(signup ? `Welcome, ${result.name}!` : `Welcome back, ${result.name}!`);
+      try { localStorage.setItem('kuso:lastUser', result.name); } catch { /* ignore */ }
+      try { if (window.PasswordCredential && navigator.credentials?.store) await navigator.credentials.store(new PasswordCredential({ id: result.name, name: result.name, password: password.input.value })); } catch { /* the browser decides whether to offer saving */ }
       if (result.reload) location.reload(); else paint();
     });
 

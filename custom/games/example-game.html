@@ -1,0 +1,8 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Example: Click Rush</title>
+<meta name="description" content="Click the square as many times as you can in 10 seconds. A sample game that shows how custom/games works.">
+<meta name="kuso-category" content="Arcade"><meta name="kuso-controls" content="Mouse or touch">
+<style>body{margin:0;background:#101820;color:#fff;font:18px system-ui;display:grid;place-items:center;height:100vh;text-align:center}#b{width:120px;height:120px;background:#3aa0ff;border:0;border-radius:8px;position:absolute;cursor:pointer}</style></head>
+<body><div><p id="t">Click the square. 10 seconds.</p><p id="s">0</p></div><button id="b" aria-label="Target"></button>
+<script>var n=0,end=0,b=document.getElementById('b');function mv(){b.style.left=Math.random()*(innerWidth-130)+'px';b.style.top=Math.random()*(innerHeight-130)+'px'}mv();
+b.onclick=function(){if(!end){end=Date.now()+10000;var i=setInterval(function(){var l=Math.ceil((end-Date.now())/1000);document.getElementById('t').textContent=l>0?l+' seconds left':'Time! Score: '+n;if(l<=0){clearInterval(i);b.style.display='none'}},200)}if(Date.now()<end){n++;document.getElementById('s').textContent=n;mv()}}</script></body></html>

@@ -50,6 +50,7 @@ export function loadConfig(overrides = {}) {
     },
     owner: { name: e.OWNER_USERNAME === undefined ? 'L0ovyn' : String(e.OWNER_USERNAME).trim().slice(0, 32), password: e.OWNER_PASSWORD === undefined ? '676767' : String(e.OWNER_PASSWORD) },
     scramjet: { engine: ['auto', 'bootstrap', 'legacy'].includes(e.SCRAMJET_ENGINE) ? e.SCRAMJET_ENGINE : 'auto', blockHosts: list(e.SCRAMJET_BLOCK_HOSTS), dns: e.SCRAMJET_DNS === undefined ? ['1.1.1.3', '1.0.0.3'] : list(e.SCRAMJET_DNS), origin: originOf(e.SCRAMJET_ORIGIN), mainOrigin: originOf(e.SCRAMJET_MAIN_ORIGIN), enabled: true, requireLogin: bool(e.SCRAMJET_REQUIRE_LOGIN, false), transport: ['libcurl', 'epoxy'].includes(e.SCRAMJET_TRANSPORT) ? e.SCRAMJET_TRANSPORT : 'libcurl' },
+    backup: { repo: String(e.BACKUP_GITHUB_REPO || '').trim(), token: String(e.BACKUP_GITHUB_TOKEN || '').trim(), branch: String(e.BACKUP_GITHUB_BRANCH || 'main').trim(), path: String(e.BACKUP_GITHUB_PATH || 'kuso.sqlite').replace(/^\/+/, ''), apiBase: String(e.BACKUP_API_BASE || 'https://api.github.com').replace(/\/+$/, ''), intervalSec: Number(e.BACKUP_INTERVAL_SECONDS) || 120 }, // private GitHub repo copy of the database
     quiet: bool(e.QUIET),
   };
 }

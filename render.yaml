@@ -3,7 +3,7 @@ services:
   - type: web
     name: kuso
     runtime: node
-    plan: free            # free works, but sleeps when idle and forgets accounts on every deploy; use a paid plan + disk below to keep data
+    plan: free            # free works, but its disk is wiped on every restart or sleep. The BACKUP_GITHUB_* settings below keep accounts and chat anyway (or use a paid plan + disk)
     buildCommand: npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
@@ -13,6 +13,11 @@ services:
       - key: OWNER_PASSWORD
         sync: false       # you will be asked for it in the dashboard
       - key: AUDIUS_API_KEY
+        sync: false
+      # Keeps accounts and chat on the free plan: copy of the database in a PRIVATE GitHub repo you own (see .env.example)
+      - key: BACKUP_GITHUB_REPO
+        sync: false
+      - key: BACKUP_GITHUB_TOKEN
         sync: false
       # Paid plans only: uncomment so accounts and chat survive restarts.
       # - key: DB_PATH

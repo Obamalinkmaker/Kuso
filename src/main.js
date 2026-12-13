@@ -1,3 +1,5 @@
+import './start.js'; // must stay first: stops Kuso from starting when it is nested inside another page
+import { mountCustom } from './lib/custom.js';
 import { store } from './lib/store.js';
 import { h, clear, toast } from './lib/dom.js';
 import { icon } from './lib/icons.js';
@@ -15,7 +17,8 @@ import { createGamepad } from './lib/gamepad.js';
 import { createWidgets } from './lib/widgets.js';
 import { createSidebar } from './lib/sidebar.js';
 import { openMenu } from './lib/menu.js';
-import { createCloak } from './lib/cloak.js';
+import { createCloak, addCustomCloaks } from './lib/cloak.js';
+import { showDecoy } from './lib/decoy.js';
 import { createTabSearch } from './lib/tabsearch.js';
 import { pinnedGroup, activatePin } from './lib/pins-ui.js';
 import { createPlayer, BUILTIN_ART } from './lib/player.js';
@@ -28,6 +31,7 @@ const NAV = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'browse', label: 'Browser', icon: 'globe' },
   { id: 'games', label: 'Games', icon: 'gamepad' },
+  { id: 'movies', label: 'Movies', icon: 'film' },
   { id: 'cloud', label: 'Cloud', icon: 'cloud' },
   { id: 'music', label: 'Music', icon: 'music' },
   { id: 'chat', label: 'Chat', icon: 'chat' },
@@ -42,6 +46,7 @@ const VIEWS = {
   home: () => import('./views/home.js'),
   browse: () => import('./views/browse.js'),
   games: () => import('./views/games.js'),
+  movies: () => import('./views/movies.js'),
   cloud: () => import('./views/cloud.js'),
   proxy: () => import('./views/proxy.js'),
   account: () => import('./views/account.js'),
@@ -118,7 +123,12 @@ async function loadData() {
       fetch('/data/dead-games.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), // optional: written by scripts/check-games.mjs
     ]);
     const deadIds = new Set(dead?.dead || []); ctx.blockedGames = new Set(dead?.blocked || []);
-    ctx.catalog = { ...buildCatalog((g.games || []).filter((raw) => !deadIds.has(raw.id)).map((raw) => ({ raw, source: raw.source || 'catalog' }))), loaded: true, error: '' };
+    const mine = await fetch('/custom/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null); // your own games and cloaks from custom/
+    if (mine && Array.isArray(mine.skipped) && mine.skipped.length) setTimeout(() => toast(`Kuso skipped ${mine.skipped.length} file${mine.skipped.length > 1 ? 's' : ''} in custom/ (names can use letters, numbers, spaces, dots, dashes and underscores only): ${mine.skipped.slice(0, 3).join(', ')}`, 'error'), 1500);
+    ctx.customCloaks = mine && Array.isArray(mine.cloaks) ? mine.cloaks : [];
+    if (ctx.customCloaks.length) { addCustomCloaks(ctx.customCloaks); ctx.cloak.apply(); }
+    const own = mine && Array.isArray(mine.games) ? mine.games : [];
+    ctx.catalog = { ...buildCatalog([...own.map((raw) => ({ raw, source: 'custom' })), ...(g.games || []).filter((raw) => !deadIds.has(raw.id)).map((raw) => ({ raw, source: raw.source || 'catalog' }))]), loaded: true, error: '' };
   } catch (e) {
     ctx.catalog = { games: [], loaded: true, error: 'The games catalogue could not be loaded (' + e.message + ').' };
   }
@@ -236,11 +246,14 @@ function syncChrome() {
   const mob = mobile.matches; const bar = mob ? document.getElementById('topbar') : sidebar;
   const top = !mob && document.body.dataset.sidebar === 'side' ? 0 : Math.ceil(bar?.getBoundingClientRect().height || 0);
   document.body.style.setProperty('--chrome-h', top + 'px');
+  // Space taken by the mini player along the bottom, so full-window pages end above it instead of running underneath. An open (expanded) player floats over the page, so it keeps the last collapsed size.
+  const mp = document.getElementById('miniplayer');
+  if (mp && !mp.classList.contains('expanded')) { const ph = mp.hidden ? 0 : Math.ceil(mp.getBoundingClientRect().height) + 14; document.body.style.setProperty('--player-h', ph + 'px'); }
 }
 window.addEventListener('resize', syncChrome); mobile.addEventListener('change', syncChrome);
-if (window.ResizeObserver) { const ro = new ResizeObserver(syncChrome); ro.observe(sidebar); ro.observe(document.getElementById('topbar')); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(syncChrome); ro.observe(sidebar); ro.observe(document.getElementById('topbar')); const mpEl = document.getElementById('miniplayer'); if (mpEl) { ro.observe(mpEl); new MutationObserver(syncChrome).observe(mpEl, { attributes: true, attributeFilter: ['hidden', 'class'] }); } }
 let firstRoute = true; // do not steal focus on the initial page load (keeps the skip link as the first Tab stop)
-const titles = { home: 'Home', browse: 'Browse', games: 'Games', cloud: 'Cloud', account: 'Account', music: 'Music', chat: 'Community Chat', settings: 'Settings', apps: 'Apps & Tools', notes: 'Notes', history: 'Game history', proxy: 'Proxy', profile: 'Profile' };
+const titles = { home: 'Home', browse: 'Browse', games: 'Games', movies: 'Movies & Shows', cloud: 'Cloud', account: 'Account', music: 'Music', chat: 'Community Chat', settings: 'Settings', apps: 'Apps & Tools', notes: 'Notes', history: 'Game history', proxy: 'Proxy', profile: 'Profile' };
 
 async function route() {
   const token = ++routeToken;
@@ -266,6 +279,7 @@ async function route() {
     const done = (await mod.render(view, ctx, parts.slice(1))) || null;
     if (token !== routeToken) { if (done) { try { done(); } catch { /* ignore */ } } return; } // navigated away mid-render
     cleanup = done;
+    if (name !== 'browse') mountCustom(view, name, ctx).catch(() => {}); // pages you dropped in custom/<page>/
   } catch (e) {
     if (token !== routeToken) return;
     console.error(e);
@@ -273,15 +287,16 @@ async function route() {
   }
   const showMini = name !== 'home' && name !== 'music';
   renderMini(document.getElementById('miniplayer'), ctx, showMini);
-  document.body.classList.toggle('has-mini', showMini && !!player.current);
+  document.body.classList.toggle('has-mini', showMini && !!player.current && player.engaged);
   if (!firstRoute) view.focus({ preventScroll: true }); // move focus to the new page content for keyboard and screen-reader users
   firstRoute = false;
   window.scrollTo(0, 0);
 }
 
 window.addEventListener('hashchange', route);
-player.subscribe(() => { const showMini = !['', 'home', 'music'].includes(location.hash.replace(/^#\/?/, '').split('/')[0]); document.body.classList.toggle('has-mini', showMini && !!player.current); });
+player.subscribe(() => { const showMini = !['', 'home', 'music'].includes(location.hash.replace(/^#\/?/, '').split('/')[0]); document.body.classList.toggle('has-mini', showMini && !!player.current && player.engaged); });
 
+showDecoy(ctx.store); // before anything else paints
 ctx.catalogReady = loadData();
 const tracksReady = loadTracks();
 (async function boot() {
@@ -316,6 +331,7 @@ async function startMusic() {
   if (q?.items?.length) player.restore(q.items, q.index, q.position); else player.fillFromCatalogue();
   let qSig = ''; let pSig = '';
   const saveQueue = (force) => {
+    if (!player.engaged) return; // a default queue you never played is not saved
     const snap = queueSnapshot(); const sig = snap.items.map((t) => t.id).join('|') + '#' + snap.index;
     if (!force && sig === qSig) return; qSig = sig;
     clearTimeout(musicSaveTimers.q); musicSaveTimers.q = setTimeout(() => ctx.music.saveQueue(queueSnapshot()), force ? 0 : 700);

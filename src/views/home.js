@@ -51,10 +51,17 @@ export function addAppTile(ctx, rerender) {
 export function render(root, ctx) {
   const style = homeStyleOf(ctx.store);
   if (style !== 'classic') { // one of the full-screen home designs
-    const pick = h('select', { id: 'home-style', 'aria-label': 'Home style', onChange: (e) => { ctx.store.set('settings.homeStyle', e.target.value); window.dispatchEvent(new HashChangeEvent('hashchange')); } }, HOME_STYLES.map((s) => h('option', { value: s.id, selected: s.id === style || undefined, text: s.label })));
-    // The design takes over the whole window (the top bar is covered), so the layout switcher lives inside it.
+    // The design takes over the whole window (the top bar is covered), so the layout chooser is a round button that floats above every design.
     const full = h('div', { class: 'hs-full' }); root.append(full);
-    return renderStyle(full, ctx, style, h('label', { class: 'hs-switch' }, h('span', { text: 'Layout' }), pick));
+    const choose = (id) => { ctx.store.set('settings.homeStyle', id); window.dispatchEvent(new HashChangeEvent('hashchange')); };
+    const menu = h('div', { class: 'hs-menu', role: 'menu', 'aria-label': 'Home layout', hidden: true }, HOME_STYLES.map((o) => h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(o.id === style), 'data-style': o.id, onClick: () => choose(o.id) }, h('b', { text: o.label }), h('small', { text: o.note }))));
+    const btn = h('button', { class: 'hs-switch-btn', type: 'button', 'aria-label': 'Change layout', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Change layout', onClick: (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('[aria-checked=true]')?.focus(); } }, icon('apps', 22));
+    const closeMenu = (e) => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); } };
+    const onKey = (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); } };
+    document.addEventListener('click', closeMenu); window.addEventListener('keydown', onKey, true);
+    full.append(h('div', { class: 'hs-switcher' }, menu, btn));
+    const stop = renderStyle(full, ctx, style);
+    return () => { document.removeEventListener('click', closeMenu); window.removeEventListener('keydown', onKey, true); stop(); };
   }
   const cleanups = [];
   let editing = ctx.store.get('home.editOnOpen', false) === true; if (editing) ctx.store.remove('home.editOnOpen');

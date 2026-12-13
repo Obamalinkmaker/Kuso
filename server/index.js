@@ -2,6 +2,7 @@ import { hardenWisp } from './wisp.js';
 import { createLegacyScramjet } from './scramjet-legacy.js';
 import { loadConfig } from './config.js';
 import { createApp } from './app.js';
+import { restoreBackup, startBackup } from './services/backup.js';
 
 const cfg = loadConfig();
 let scramjet = null, wisp = null;
@@ -22,11 +23,15 @@ if (cfg.scramjet.enabled) {
   if (scramjet) console.log(`Scramjet web proxy enabled (${scramjet.engine} engine, ${cfg.scramjet.requireLogin ? 'login required' : 'OPEN TO EVERYONE'}${cfg.scramjet.origin ? ', separate origin ' + cfg.scramjet.origin : ''}).`);
   else { console.error('The web proxy is always on, but no Scramjet engine could start. Run `npm install` and check the messages below.'); why.forEach((w) => console.error('  - ' + w)); console.error('Kuso is running WITHOUT the web proxy until this is fixed (usually: run `npm install`, then restart).'); }
 }
-const app = createApp(cfg, { scramjet });
+const restored = await restoreBackup(cfg); // brings accounts and chat back after the host wipes its disk
+let backup = { status: () => ({ enabled: false }), stop: async () => {} };
+const app = createApp(cfg, { scramjet, backupStatus: () => backup.status() });
+backup = startBackup(cfg, app.db, restored);
 app.server.listen(cfg.port, cfg.host, () => {
   console.log(`Kuso is running at http://localhost:${cfg.port}`);
+  if (backup.status().enabled) console.log(`Database backup: on (private GitHub repo ${cfg.backup.repo}, every ${cfg.backup.intervalSec}s when something changed)`);
   console.log(`Database: ${cfg.dbPath}${app.applied.length ? ` (applied ${app.applied.join(', ')})` : ''}`);
   if (scramjet && !cfg.scramjet.requireLogin && !cfg.scramjet.origin && cfg.host !== '127.0.0.1' && cfg.host !== 'localhost') console.warn('[scramjet] Heads up: the web proxy is open to anyone who can reach this server and runs on the same origin as Kuso. For a public server set SCRAMJET_REQUIRE_LOGIN=true and ideally SCRAMJET_ORIGIN (see README).');
   });
-const stop = () => { app.close().then(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
+const stop = () => { backup.stop().finally(() => app.close()).then(() => process.exit(0)); setTimeout(() => process.exit(0), 12000).unref(); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);

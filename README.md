@@ -154,7 +154,7 @@ SQLite needs a disk that survives restarts; the code itself is host-agnostic.
 
 ## Tests
 `npm run check` (syntax) · `npm test` (backend: auth, isolation, Audius client, migrations, static security) · `npm run test:features` (headless Chromium, the seven Enhanced-Edition features end to end) · `npm run test:e2e` (headless Chromium; needs Playwright installed globally).
-**Important:** the automated tests use `test/mock-audius.js`, a local stand-in for Audius (and the browser tests stub soundcloud.com). They prove Kuso's code works; they do not prove live SoundCloud behaviour. See `docs/TESTING-NOTES.md`.
+**Important:** the automated tests use `test/mock-audius.js`, a local stand-in for Audius (and the browser tests stub soundcloud.com). They prove Kuso's code works; they do not prove live SoundCloud behaviour.
 
 ## Project layout
 `server/` backend · `migrations/` SQL · `src/` frontend (ES modules, no build step) · `audio/` bundled tracks · `test/` tests · `x/`, `games/`, `data/` game assets (unchanged).
@@ -197,7 +197,7 @@ SQLite needs a disk that survives restarts; the code itself is host-agnostic.
 ## Update: new look, Audius music back, games fixed
 - **Kuso Red.** New default theme, red K mark, flat panels, tighter corners and a bar under the current page. People on the old default move to it once; every other theme is untouched.
 - **Music is Audius again** (the original player: search, trending, favourites, playlists, queue, mini player, bundled tracks). SoundCloud is gone.
-- **Movies and TMDB are removed.**
+- **TMDB is removed.** The Movies page (`src/views/movies.js`) embeds an outside catalogue in a sandboxed frame; Kuso has no movie backend of its own.
 - **Games:** about 22,800 catalogue games load through `/api/play` because their host serves them as text. Not tested against the real jsDelivr from here.
 
 ## Update: second pass on the look
@@ -218,6 +218,7 @@ The app is now called **Kuso** everywhere (name, themes, tab titles, storage key
 ## Deploying on Render (or any Node host)
 1. Push this folder to GitHub, then on Render choose **New > Blueprint** and pick the repo (`render.yaml` is included), or **New > Web Service** with build command `npm install --omit=dev` and start command `npm start`. It must be a *web service*, not a static site: chat, music, accounts and the web proxy all run on the Kuso server.
 2. Set `NODE_VERSION=22.12.0`, `OWNER_PASSWORD` and (for music) `AUDIUS_API_KEY`. Render sets `PORT` itself; Kuso reads it and trusts Render's proxy headers automatically.
-3. The web proxy (Scramjet) is always on. It uses WebSockets, which Render supports. If it does not start, the Render logs say why in the first lines after boot.
+3. **Keep accounts and chat on the free plan.** Render's free disk is wiped on every restart or sleep, so accounts, passwords and chat vanish and the same username can be registered again. To prevent that, make a PRIVATE GitHub repo (with a README so it has a main branch), create a fine-grained token limited to that repo with "Contents: Read and write", and set `BACKUP_GITHUB_REPO=owner/name` and `BACKUP_GITHUB_TOKEN`. Kuso then saves the database there every couple of minutes when something changed and on shutdown, and restores it when it starts with no database. `/api/health` shows `backup` status. The copy holds password hashes and chat, so the repo must stay private. A paid plan with a disk (see `render.yaml`) is the other way.
+4. The web proxy (Scramjet) is always on. It uses WebSockets, which Render supports. If it does not start, the Render logs say why in the first lines after boot.
 4. Render's free plan sleeps when idle and wipes the database on each deploy, so accounts are lost. For permanent accounts use a paid plan with a disk and set `DB_PATH=/data/kuso.sqlite`.
 5. Not tested from here: I can run the server, but not a real Render deploy or the real Scramjet engine.

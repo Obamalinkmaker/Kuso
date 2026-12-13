@@ -14,7 +14,7 @@ function renderService(root, ctx, { id, name, url, sandboxNote }) {
   const allow = 'fullscreen; autoplay; clipboard-write; gamepad; microphone; camera; display-capture';
   const frame = h('iframe', { title: name, src: url, class: 'cloud-frame', 'data-service': id, loading: 'eager', allow, sandbox: direct, referrerpolicy: 'strict-origin-when-cross-origin' });
   let proxied = false; let dead = false; let slow = null;
-  const arm = () => { clearTimeout(slow); slow = setTimeout(() => { status.textContent = `Still loading. If ${name} stays blank its site is refusing to open in a frame: try “Use proxy”, “Open in the Kuso browser” or “Open in a new tab”.`; }, 10000); };
+  const arm = () => { clearTimeout(slow); slow = setTimeout(() => { status.textContent = `Still loading. If ${name} stays blank, its site is refusing to open inside another page. “Open in its own window” always works; “Use proxy” and “Open in the Kuso browser” are the other options.`; }, 10000); };
   frame.addEventListener('load', () => { clearTimeout(slow); status.textContent = `${name} is open${proxied ? ' through the Kuso proxy' : ''}. ${sandboxNote}`; });
   const proxyBtn = h('button', { class: 'btn sm', type: 'button', id: id + '-proxy', onClick: async () => {
     if (!proxied) {
@@ -25,6 +25,11 @@ function renderService(root, ctx, { id, name, url, sandboxNote }) {
     arm();
   } }, icon('wifi'), ' Use proxy');
   const tab = h('a', { class: 'btn sm', id: id === 'geforcenow' ? 'gfn-tab' : id + '-tab', href: url, target: '_blank', rel: 'noopener noreferrer' }, icon('external'), ' Open in a new tab');
+  // Cloud gaming needs a normal top-level window (the stream, sign-in pop-ups and controller access all work there). This opens one, sized for gaming.
+  const own = h('button', { class: 'btn sm primary', type: 'button', id: id + '-window', onClick: () => {
+    const w = window.open(url, 'kuso-' + id, `popup=yes,width=${Math.min(1400, screen.availWidth)},height=${Math.min(860, screen.availHeight)}`);
+    if (w) { try { w.opener = null; } catch { /* already isolated */ } } else { status.textContent = `Your browser blocked the pop-up. Allow pop-ups for this site, or use “Open in a new tab”.`; }
+  } }, icon('external'), ' Open in its own window');
   const kuso = h('button', { class: 'btn sm', type: 'button', id: id === 'geforcenow' ? 'gfn-kuso' : id + '-kuso', onClick: () => { ctx.browser.openTab(url, { private: false }); ctx.go('browse'); } }, icon('globe'), ' Open in the Kuso browser');
   const reload = h('button', { class: 'btn sm', type: 'button', onClick: () => { frame.src = frame.src; arm(); } }, icon('reload'), ' Reload');
   const full = h('button', { class: 'btn sm', type: 'button', onClick: () => { (frame.requestFullscreen || (() => {})).call(frame); } }, icon('fullscreen'), ' Fullscreen');
@@ -37,13 +42,15 @@ function renderService(root, ctx, { id, name, url, sandboxNote }) {
   scramjetActive(ctx).then(async (live) => { if (dead) return; if (live) await goProxy(); if (!proxied && !dead) frame.src = url; });
   arm();
   root.append(h('div', { style: { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, gap: '.4rem' } },
-    h('div', { class: 'row between' }, h('h2', { style: { margin: 0 }, text: name }), h('div', { class: 'row' }, reload, full, proxyBtn, kuso, tab)), status, frame));
+    h('div', { class: 'row between' }, h('h2', { style: { margin: 0 }, text: name }), h('div', { class: 'row' }, own, reload, full, proxyBtn, kuso, tab)), status, frame));
   return () => { dead = true; clearTimeout(slow); frame.src = 'about:blank'; };
 }
-const renderGeforce = (root, ctx) => renderService(root, ctx, { id: 'geforcenow', name: 'NVIDIA GeForce NOW', url: GFN_URL, sandboxNote: 'Sign in with your NVIDIA account.' });
-const renderGaming = (root, ctx) => renderService(root, ctx, { id: 'cloudmoon', name: 'CloudMoon', url: CLOUD_URL, sandboxNote: 'Log in or sign up on the page, then pick a game.' });
-
-const SERVICES = [{ id: 'cloudmoon', label: 'CloudMoon' }, { id: 'geforcenow', label: 'GeForce NOW' }];
+// The cloud-gaming list. Add a service here and it gets its own tab and the same buttons (own window, proxy, Kuso browser, new tab).
+const SERVICES = [
+  { id: 'cloudmoon', label: 'CloudMoon', name: 'CloudMoon', url: CLOUD_URL, note: 'Log in or sign up on the page, then pick a game.' },
+  { id: 'geforcenow', label: 'GeForce NOW', name: 'NVIDIA GeForce NOW', url: GFN_URL, note: 'Sign in with your NVIDIA account.' },
+];
+const renderSvc = (root, ctx, x) => renderService(root, ctx, { id: x.id, name: x.name, url: x.url, sandboxNote: x.note });
 
 const TABS = [{ id: '', label: 'Bookmarks', icon: 'star' }, { id: 'gaming', label: 'Cloud gaming', icon: 'gamepad' }];
 
@@ -57,7 +64,7 @@ export async function render(root, ctx, parts = []) {
   if (tab === 'gaming') {
     const svc = SERVICES.some((x) => x.id === parts[1]) ? parts[1] : 'cloudmoon';
     body.append(h('nav', { class: 'subtabs', 'aria-label': 'Cloud gaming services' }, SERVICES.map((x) => h('a', { class: 'subtab', href: '#/cloud/gaming' + (x.id === 'cloudmoon' ? '' : '/' + x.id), 'aria-current': x.id === svc ? 'page' : undefined, 'data-service-tab': x.id }, x.label))));
-    return svc === 'geforcenow' ? renderGeforce(body, ctx) : renderGaming(body, ctx);
+    return renderSvc(body, ctx, SERVICES.find((x) => x.id === svc));
   }
   await renderBookmarks(body, ctx);
   return undefined;

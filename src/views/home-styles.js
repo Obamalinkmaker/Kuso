@@ -29,7 +29,7 @@ const CATS = [
   { id: 'chat', label: 'Chat', ico: 'chat', color: '#00796b', sub: 'Talk with the community', items: [
     { t: 'Join the chat', s: 'Pick a room and say hi', href: '#/chat' }, { t: 'Discord', s: 'Open the Kuso server', href: DISCORD_INVITE, ext: true }] },
   { id: 'cloud', label: 'Cloud', ico: 'cloud', color: '#455a64', sub: 'Cloud gaming and saved bookmarks', items: [
-    { t: 'CloudMoon', s: 'Cloud gaming in a frame', href: '#/cloud/gaming' }, { t: 'GeForce NOW', s: 'NVIDIA cloud gaming', href: '#/cloud/gaming/geforcenow' }, { t: 'Cloud bookmarks', s: 'Saved to your account', href: '#/cloud' }] },
+    { t: 'CloudMoon', s: 'Cloud gaming', href: '#/cloud/gaming' }, { t: 'GeForce NOW', s: 'NVIDIA cloud gaming', href: '#/cloud/gaming/geforcenow' }, { t: 'Cloud bookmarks', s: 'Saved to your account', href: '#/cloud' }] },
   { id: 'apps', label: 'Apps', ico: 'apps', color: '#ef6c00', sub: 'Your shortcuts', items: [{ t: 'Open apps', s: 'Your saved sites', href: '#/apps' }, { t: 'Notes', s: 'Jot something down', href: '#/notes' }] },
   { id: 'you', label: 'You', ico: 'user', color: '#37474f', sub: 'Account, profile and settings', items: [
     { t: 'Account', s: 'Log in, picture, password', href: '#/account' }, { t: 'Profile', s: 'Your bio and picture', href: '#/profile' }, { t: 'Settings', s: 'Themes, wallpaper, privacy', href: '#/settings' }] },

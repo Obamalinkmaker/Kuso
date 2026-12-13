@@ -233,6 +233,15 @@ export async function render(root, ctx) {
       h('dl', null, rows.map(([k, d]) => h('div', { class: 'kb-row' }, h('dt', null, k.split(' or ').flatMap((x, i) => [i ? h('span', { class: 'muted small', text: ' or ' }) : null, h('kbd', { text: x })])), h('dd', { text: d })))))));
   }
 
+  function decoyBlock() {
+    const st = ctx.store; const pages = (ctx.customCloaks || []).filter((c) => c.url);
+    const pick = h('select', { 'aria-label': 'Decoy page', onChange: (e) => st.set('decoy.url', e.target.value) }, h('option', { value: '', text: 'Off' }), ...pages.map((c) => h('option', { value: c.url, selected: st.get('decoy.url', '') === c.url || undefined, text: c.title })));
+    const secs = h('input', { type: 'number', min: 1, max: 60, value: st.get('decoy.secs', 5), 'aria-label': 'Seconds to show the decoy page', onChange: (e) => st.set('decoy.secs', Math.min(60, Math.max(1, Math.round(Number(e.target.value)) || 5))) });
+    return h('div', { class: 'stack' }, h('h3', { text: 'Decoy page' }),
+      h('p', { class: 'muted small', text: pages.length ? 'When Kuso opens, show one of your own pages first, then switch to Kuso after a few seconds. It shows once per browser session. Add pages as .html files in custom/cloak/.' : 'Add an .html file to the custom/cloak/ folder (see custom/README.txt), reload, and pick it here. Kuso then opens with that page first and switches to itself after a few seconds.' }),
+      h('div', { class: 'settings-grid' }, h('label', { class: 'field' }, 'Page', pick), h('label', { class: 'field' }, 'Seconds', secs)));
+  }
+
   function cloakCard() {
     const st = ctx.store;
     const preset = h('select', { 'aria-label': 'Tab label', onChange: (e) => { st.set('cloak.preset', e.target.value); paintCustom(); } }, CLOAK_PRESETS.map((p) => h('option', { value: p.id, selected: st.get('cloak.preset', 'off') === p.id || undefined, text: p.label })));
@@ -247,6 +256,7 @@ export async function render(root, ctx) {
       h('h3', { text: 'Tab label' }),
       h('p', { class: 'muted small', text: 'Change the title and icon shown on this browser tab. This only changes how the tab is labelled; it does not hide your activity from your network, school or device administrator.' }),
       h('label', { class: 'field' }, 'Label', preset), custom,
+      decoyBlock(),
       h('h3', { text: 'about:blank launcher' }),
       h('p', { class: 'muted small', text: 'Opens Kuso inside a blank tab. Allow pop-ups for this site if nothing happens.' }),
       h('button', { class: 'btn sm', type: 'button', onClick: () => { if (!ctx.cloak.openBlank()) toast('Pop-up blocked. Allow pop-ups for this site and try again.', 'err'); } }, 'Open in about:blank'),

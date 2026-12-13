@@ -27,7 +27,10 @@ export function createPlayer({ store, audioFactory = () => new Audio(), mediaSes
   let pendingSeek = 0;
   audio.addEventListener('loadedmetadata', () => { if (pendingSeek > 0 && Number.isFinite(audio.duration)) { audio.currentTime = Math.min(pendingSeek, Math.max(0, audio.duration - 1)); } pendingSeek = 0; });
 
+  let engaged = false; const markEngaged = () => { if (!engaged) { engaged = true; store.set('music.engaged', true); } };
+  //  // becomes true once you press play (or an earlier queue is restored); the bottom bar stays hidden until then
   function loadCurrent(autoplay, startAt = 0) {
+    if (autoplay) markEngaged();
     const t = queue.current;
     if (!t) { audio.removeAttribute('src'); state.status = 'idle'; state.error = ''; emit(); return; }
     state.error = '';
@@ -90,6 +93,7 @@ export function createPlayer({ store, audioFactory = () => new Audio(), mediaSes
     state, queue, audio,
     get tracks() { return catalogue; },
     get current() { return queue.current; },
+    get engaged() { return engaged; },
     get currentTime() { return Number.isFinite(audio.currentTime) ? audio.currentTime : 0; },
     get duration() { return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (queue.current?.duration || 0); },
     get playing() { return state.status === 'playing'; },
@@ -104,7 +108,7 @@ export function createPlayer({ store, audioFactory = () => new Audio(), mediaSes
       if (queue.items.length || !catalogue.length) return;
       const last = store.get('music.last', null);
       const idx = Math.max(0, catalogue.findIndex((t) => t.id === last));
-      queue.set(catalogue, idx);
+      queue.set(catalogue, idx); engaged = store.get('music.engaged', false) === true; // you have played music here before
       loadCurrent(false);
       state.status = 'paused';
       emit();
@@ -120,7 +124,7 @@ export function createPlayer({ store, audioFactory = () => new Audio(), mediaSes
     /** Put a saved queue back without starting playback (used at start-up). */
     restore(items, index = 0, position = 0) {
       if (!items?.length || queue.items.length) return false;
-      queue.set(items, Math.min(Math.max(0, index), items.length - 1));
+      queue.set(items, Math.min(Math.max(0, index), items.length - 1)); engaged = store.get('music.engaged', false) === true; // only a queue you actually played before brings the bar back
       loadCurrent(false, position); state.status = 'paused'; emit(); return true;
     },
     playList(tracks, start = 0) { failed.clear(); consecutiveFailures = 0; queue.set(tracks, start); loadCurrent(true); },
@@ -129,6 +133,7 @@ export function createPlayer({ store, audioFactory = () => new Audio(), mediaSes
     playIndex(i) { if (queue.jump(i)) { consecutiveFailures = 0; loadCurrent(true); } },
     play() {
       if (!queue.current) return;
+      markEngaged();
       if (state.status === 'error' || !audio.src) { loadCurrent(true); return; }
       const p = audio.play();
       if (p && typeof p.catch === 'function') p.catch((e) => { if (e?.name === 'NotAllowedError') { state.error = 'Your browser blocked playback. Tap play again.'; emit(); } else if (e?.name !== 'AbortError') onError(); });
