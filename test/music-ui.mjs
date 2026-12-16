@@ -15,7 +15,7 @@ const time = () => p.evaluate(() => window.__audios[0]?.currentTime || 0);
 try {
   await p.goto(base + '/#/music'); await p.waitForSelector('.track-row, .card');
   ok(/Trending on Kuso|Trending on Audius/.test(await p.innerText('#view')), 'Discover shows Audius trending');
-  ok(!/SoundCloud/.test(await p.innerText('body')), 'no SoundCloud anywhere in the page');
+  ok(!/SoundCloud|Movies/.test(await p.innerText('body')), 'no SoundCloud or Movies anywhere in the page');
   await p.click('button[aria-label^="Play Daybreak"]'); await p.waitForFunction(() => (window.__audios[0]?.currentTime || 0) > 0.3, null, { timeout: 15000 });
   ok(/\/api\/music\/stream\/TRK1/.test(await p.evaluate(() => window.__audios[0].src)), 'an Audius track plays through the server stream');
   await p.fill('input[aria-label="Search music"]', 'premium'); await p.keyboard.press('Enter'); await p.waitForSelector('.track-row.unavailable');

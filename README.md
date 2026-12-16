@@ -197,7 +197,7 @@ SQLite needs a disk that survives restarts; the code itself is host-agnostic.
 ## Update: new look, Audius music back, games fixed
 - **Kuso Red.** New default theme, red K mark, flat panels, tighter corners and a bar under the current page. People on the old default move to it once; every other theme is untouched.
 - **Music is Audius again** (the original player: search, trending, favourites, playlists, queue, mini player, bundled tracks). SoundCloud is gone.
-- **TMDB is removed.** The Movies page (`src/views/movies.js`) embeds an outside catalogue in a sandboxed frame; Kuso has no movie backend of its own.
+- **Movies and TMDB are removed.**
 - **Games:** about 22,800 catalogue games load through `/api/play` because their host serves them as text. Not tested against the real jsDelivr from here.
 
 ## Update: second pass on the look
