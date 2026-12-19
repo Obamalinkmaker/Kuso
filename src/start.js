@@ -2,13 +2,9 @@
 
 
 
-// Prevent Kuso from starting inside untrusted pages.
-// Allow the designated Kuso SVG wrapper and the about:blank launcher.
 
-// Temporary diagnostics
-console.log('[Kuso] Referrer:', document.referrer);
-console.log('[Kuso] Current URL:', location.href);
-console.log('[Kuso] Is framed:', window.top !== window);
+// Kuso nested-page protection.
+// Allows the about:blank launcher and the designated SVG wrapper handshake.
 
 let nested = false;
 
@@ -23,21 +19,43 @@ try {
       parentIsBlank =
         window.parent.location.href === 'about:blank';
     } catch {
-      // Parent is on another origin.
+      // Cross-origin parent.
     }
 
     let trustedWrapper = false;
 
-    try {
-      const referrer = document.referrer;
-      const wrapperURL = new URL(referrer);
+    if (!(launcher && parentIsBlank)) {
+      trustedWrapper = await new Promise((resolve) => {
+        let finished = false;
+        let timeout;
 
-      trustedWrapper =
-        wrapperURL.origin === 'https://cdn.jsdelivr.net' &&
-        wrapperURL.pathname ===
-          '/gh/Obamalinkmaker/Kuso-cdn@main/Kuso-test.svg';
-    } catch {
-      // Missing or invalid referrer.
+        const finish = (result) => {
+          if (finished) return;
+          finished = true;
+          window.removeEventListener('message', receive);
+          clearTimeout(timeout);
+          resolve(result);
+        };
+
+        const receive = (event) => {
+          if (
+            event.source === window.parent &&
+            event.origin === 'https://cdn.jsdelivr.net' &&
+            event.data?.type === 'KUSO_WRAPPER_HANDSHAKE' &&
+            event.data?.version === 1
+          ) {
+            window.parent.postMessage(
+              { type: 'KUSO_WRAPPER_ACK', version: 1 },
+              'https://cdn.jsdelivr.net'
+            );
+
+            finish(true);
+          }
+        };
+
+        timeout = setTimeout(() => finish(false), 4000);
+        window.addEventListener('message', receive);
+      });
     }
 
     nested = !(launcher && parentIsBlank) && !trustedWrapper;
@@ -62,24 +80,13 @@ if (nested) {
   p.textContent =
     'This page asked for the Kuso home page, so Kuso showed up inside the page you were using. It is blocked so you do not get a Kuso inside a Kuso. Close this, or open Kuso in its own tab.';
 
-  const debug = document.createElement('pre');
-  debug.style.cssText =
-    'white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#eee;padding:12px;border-radius:8px';
-
-  debug.textContent =
-    'Referrer: ' + (document.referrer || '(empty)') +
-    '\nCurrent URL: ' + location.href +
-    '\nIs framed: ' + (window.top !== window) +
-    '\nLauncher: ' +
-    (new URLSearchParams(location.search).get('launcher') === '1');
-
   const a = document.createElement('a');
   a.href = location.origin + '/';
   a.target = '_blank';
   a.rel = 'noopener';
   a.textContent = 'Open Kuso in a new tab';
 
-  box.append(h, p, debug, a);
+  box.append(h, p, a);
   document.body.append(box);
 
   await new Promise(() => {});
