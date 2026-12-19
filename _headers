@@ -1,5 +1,4 @@
 
-
 # Permissions-Policy uses =* only so the per-site permission switches in the browser can delegate a feature to one page frame
 # A frame still gets nothing unless its own allow= attribute is set.
 # connect-src allows https: so the download manager and custom Kuso backends can reach their servers.
