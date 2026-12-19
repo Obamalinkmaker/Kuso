@@ -1,16 +1,18 @@
+
 # Permissions-Policy uses =* only so the per-site permission switches in the browser can delegate a feature to one page frame
-# (a frame still gets nothing unless its own allow= attribute is set from that site's saved permissions; defaults are all off).
+# A frame still gets nothing unless its own allow= attribute is set.
 # connect-src allows https: so the download manager and custom Kuso backends can reach their servers.
-# NOTE: Cloudflare merges headers from every matching rule, so the main-app CSP is attached only to
-# the app shell paths and the (more permissive, but sandboxed and network-less) game CSP only to /games/*.
+# Cloudflare merges headers from every matching rule.
+
 /
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://cdn.jsdelivr.net
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=*, microphone=*, geolocation=*, clipboard-read=*, clipboard-write=*, fullscreen=*, autoplay=*, payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
 /index.html
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://cdn.jsdelivr.net
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=*, microphone=*, geolocation=*, clipboard-read=*, clipboard-write=*, fullscreen=*, autoplay=*, payment=(), usb=()
