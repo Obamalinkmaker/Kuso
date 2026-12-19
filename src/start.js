@@ -1,6 +1,12 @@
 
+
 // Prevent Kuso from starting inside untrusted pages.
 // Allow the designated Kuso SVG wrapper and the about:blank launcher.
+
+// Temporary diagnostics
+console.log('[Kuso] Referrer:', document.referrer);
+console.log('[Kuso] Current URL:', location.href);
+console.log('[Kuso] Is framed:', window.top !== window);
 
 let nested = false;
 
