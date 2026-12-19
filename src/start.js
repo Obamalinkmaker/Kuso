@@ -1,5 +1,7 @@
 
 
+
+
 // Prevent Kuso from starting inside untrusted pages.
 // Allow the designated Kuso SVG wrapper and the about:blank launcher.
 
@@ -60,13 +62,24 @@ if (nested) {
   p.textContent =
     'This page asked for the Kuso home page, so Kuso showed up inside the page you were using. It is blocked so you do not get a Kuso inside a Kuso. Close this, or open Kuso in its own tab.';
 
+  const debug = document.createElement('pre');
+  debug.style.cssText =
+    'white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#eee;padding:12px;border-radius:8px';
+
+  debug.textContent =
+    'Referrer: ' + (document.referrer || '(empty)') +
+    '\nCurrent URL: ' + location.href +
+    '\nIs framed: ' + (window.top !== window) +
+    '\nLauncher: ' +
+    (new URLSearchParams(location.search).get('launcher') === '1');
+
   const a = document.createElement('a');
   a.href = location.origin + '/';
   a.target = '_blank';
   a.rel = 'noopener';
   a.textContent = 'Open Kuso in a new tab';
 
-  box.append(h, p, a);
+  box.append(h, p, debug, a);
   document.body.append(box);
 
   await new Promise(() => {});
