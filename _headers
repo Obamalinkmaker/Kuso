@@ -1,4 +1,5 @@
 
+
 # Permissions-Policy uses =* only so the per-site permission switches in the browser can delegate a feature to one page frame
 # A frame still gets nothing unless its own allow= attribute is set.
 # connect-src allows https: so the download manager and custom Kuso backends can reach their servers.
@@ -7,14 +8,14 @@
 /
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://cdn.jsdelivr.net
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
+  Referrer-Policy: unsafe-url
   Permissions-Policy: camera=*, microphone=*, geolocation=*, clipboard-read=*, clipboard-write=*, fullscreen=*, autoplay=*, payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 /index.html
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://cdn.jsdelivr.net
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
+  Referrer-Policy: unsafe-url
   Permissions-Policy: camera=*, microphone=*, geolocation=*, clipboard-read=*, clipboard-write=*, fullscreen=*, autoplay=*, payment=(), usb=()
 
 /scramjet/*
@@ -33,7 +34,7 @@
   Referrer-Policy: no-referrer
 
 /custom/*
-  Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads; default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval' https:; frame-ancestors 'self'
+  Content-Security-Policy: sandbox allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads; default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval' https:; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Cache-Control: no-cache
