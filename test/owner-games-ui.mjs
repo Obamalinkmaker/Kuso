@@ -5,7 +5,7 @@ import { loadConfig } from '../server/config.js'; import { createApp } from '../
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ok = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('  ok  ' + m); };
 const dir = mkdtempSync(join(tmpdir(), 'kuso-og-'));
-const app = createApp(loadConfig({ DB_PATH: join(dir, 't.sqlite'), SCRAMJET_ENABLED: 'false', QUIET: '1' }));
+const app = createApp(loadConfig({ DB_PATH: join(dir, 't.sqlite'), SCRAMJET_ENABLED: 'false', OWNER_PASSWORD: '676767', QUIET: '1' }));
 await new Promise((r) => app.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${app.server.address().port}`;
 const b = await chromium.launch(); let code = 0;
 const post = (page, body) => page.evaluate(async (bd) => (await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bd) })).status, body);

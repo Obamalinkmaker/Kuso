@@ -103,19 +103,20 @@ The icon set is duotone (soft fill + line) with new icons for Browser and Chat; 
 
 This only changes how the tab looks. It does not hide activity from a network, school or device administrator. Presets are deliberately generic (no real company names or logos).
 
-## Scramjet web proxy (on by default once installed)
+## Optional Scramjet integration (disabled by default)
 
 Kuso can embed [Scramjet](https://github.com/MercuryWorkshop/scramjet) (MercuryWorkshop) as a full-site web proxy at `/scramjet/`.
 
 ```
 npm install                 # fetches Scramjet (listed in package.json), wisp-js, libcurl-transport and bare-mux
 # .env  (copy .env.example to .env first)
-# the proxy is open to everyone by default (no sign-in). To make it owner-only, set SCRAMJET_REQUIRE_LOGIN=true
+SCRAMJET_ENABLED=false       # explicitly opt in only on a network you administer
+SCRAMJET_REQUIRE_LOGIN=true
 SCRAMJET_TRANSPORT=libcurl   # or epoxy
 npm start
 ```
 
-On first start the bootstrap package downloads Scramjet, its controller and the transport from the npm registry, so the server needs outbound internet. Then open **Proxy → Open web proxy** in Kuso.
+When explicitly enabled, the bootstrap package may download Scramjet, its controller and transport from the npm registry, so the server needs outbound internet. Then open **Proxy → Open web proxy** in Kuso.
 How it is wired: the bootstrap's request router runs before static files; its `/wisp/` websocket is accepted only from the same origin and, by default, only with a valid Kuso session; `/scramjet/*` has its own CSP (WebAssembly allowed) while the main app keeps the strict one.
 **Interstellar-style use:** open **Proxy** and tick *Open browser tabs and online games through Scramjet*. Browser tabs and publisher-hosted games then load inside `/scramjet/?embed=1` frames instead of directly. (This follows the idea of the [Interstellar](https://github.com/UseInterstellar/Interstellar) project; I could not read its source, so nothing was copied from it.)
 If the package is missing, Kuso prints a message and starts without it.
@@ -135,7 +136,11 @@ SCRAMJET_ORIGIN=https://proxy.example.com
 SCRAMJET_MAIN_ORIGIN=https://kuso.example.com
 ```
 Then proxied pages run on the proxy hostname and cannot read Kuso's cookies, storage or `/api` (the proxy hostname returns 404 for all of Kuso's own routes). Kuso hands your browser a one-time, 60-second ticket that the proxy hostname swaps for its own proxy-only cookie; the Wisp websocket needs that cookie and the proxy origin. Use https for both. Browsers that block third-party cookies may stop the embedded tabs from signing in; the proxy page still works when opened on its own at `/scramjet/`.
-The address bar also searches: anything that isn't a web address on the proxy page is searched (DuckDuckGo); Kuso's own address bars use your chosen search engine.
+Kuso's own address bars use your chosen search engine.
+
+### Ultraviolet and Epoxy (extra proxy options, from Interstellar)
+`npm install` also fetches the optional `@titaniumnetwork-dev/ultraviolet` package and installs the Epoxy transport from `vendor/` (that folder must stay with the project). When they are present the **Proxy** page shows two choices: the engine (Scramjet or Ultraviolet) and the connection (libcurl or Epoxy's end-to-end encrypted one). The defaults are unchanged. Ultraviolet runs in its own service worker that only controls `/~/uv/`, and everything is behind the same proxy login and Wisp hardening as Scramjet. If a package is missing, its choice simply does not appear.
+Kuso's automated tests for this use fake stand-ins for both packages, so they check the wiring (routes, login, the page choices, the frame address) and not Ultraviolet or Epoxy themselves. Try both choices on a real install before relying on them.
 
 ## Docker
 `docker compose up --build` (or `docker build -t kuso . && docker run -p 3000:3000 -v kuso-data:/data kuso`). The database lives in the `/data` volume. The Dockerfile has not been built in the environment this was written in (no Docker daemon there), so treat it as untested.
@@ -162,7 +167,7 @@ SQLite needs a disk that survives restarts; the code itself is host-agnostic.
 
 ## Update: owner-only proxy, games, themes
 
-- **Proxy is open by default now** (see the update below: `SCRAMJET_REQUIRE_LOGIN=false`). Earlier it was owner-only. Scramjet needs `npm install`, (always on now) and a sign-in as the owner account (`OWNER_USERNAME` / `OWNER_PASSWORD`, default `L0ovyn` / `676767`). Everyone else gets no Proxy page, menu item or ticket (the server refuses with 403). **Change the default password before exposing the server.** The Scramjet proxy itself has not been run in the build sandbox (no network); only its gate and routing were tested with a stand-in.
+- **Proxy integration is disabled by default.** To enable it on a network you own or are authorized to administer, set `SCRAMJET_ENABLED=true`, configure a private `OWNER_PASSWORD`, and retain `SCRAMJET_REQUIRE_LOGIN=true`. There is no built-in owner password. The Scramjet proxy itself has not been run in the build sandbox (no network); only its gate and routing were tested with a stand-in.
 - **Games:** 34,063 entries including the PotatoLand list. The Games page renders 48 cards at a time and loads more as you scroll; static files are gzipped.
 - **Removed:** the Downloads page and its sidebar item, the My files tab in Cloud, and the video "live" wallpapers (still pictures and your own uploads remain).
 - **Themes and particles:** every theme has its own particle type (snow, petals, embers, bubbles, stars, leaves, fireflies, neon rain, code rain, network). Particles keep moving even if your device has *reduce motion* on; choose *Always reduce motion* in Settings to freeze them.

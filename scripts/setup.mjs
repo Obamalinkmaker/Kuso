@@ -14,11 +14,11 @@ if (!existsSync('.env')) { if (!existsSync('.env.example')) { console.error('.en
 
 if (fresh && stdin.isTTY) {
   const rl = createInterface({ input: stdin, output: stdout });
-  const pw = (await rl.question('Owner password for the L0ovyn account (8+ characters, Enter to keep the default): ')).trim(); rl.close();
+  const pw = (await rl.question('Set a private owner password for L0ovyn (at least 8 characters; Enter to skip owner creation): ')).trim(); rl.close();
   if (pw) {
-    if (pw.length < 8) console.log('Too short, keeping the default. You can edit OWNER_PASSWORD in .env later.');
+    if (pw.length < 8) console.log('Too short; owner account remains disabled. Set OWNER_PASSWORD in .env later.');
     else { let env = readFileSync('.env', 'utf8'); env = /^OWNER_PASSWORD=.*$/m.test(env) ? env.replace(/^OWNER_PASSWORD=.*$/m, () => 'OWNER_PASSWORD=' + pw) : env + '\nOWNER_PASSWORD=' + pw + '\n'; writeFileSync('.env', env); console.log('Owner password saved to .env'); }
-  } else console.log('Keeping the default owner password. Change OWNER_PASSWORD in .env before sharing this server.');
+  } else console.log('No owner password set; owner account remains disabled until OWNER_PASSWORD is configured.');
 }
 
 console.log('Installing dependencies (needs internet, can take a minute)…');

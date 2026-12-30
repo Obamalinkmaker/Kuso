@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import 
 import { loadConfig } from '../server/config.js'; import { createApp } from '../server/app.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const fake = { routeRequest() { return false; }, routeUpgrade() { return false; } };
-const app = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'set-')), 't.sqlite'), SCRAMJET_ENABLED: 'true', QUIET: '1' }), { scramjet: fake });
+const app = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'set-')), 't.sqlite'), SCRAMJET_ENABLED: 'true', OWNER_PASSWORD: '676767', QUIET: '1' }), { scramjet: fake });
 await new Promise((r) => app.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${app.server.address().port}`;
 const b = await chromium.launch(); let code = 0; const ok = (c, m) => { if (!c) throw new Error('FAILED: ' + m); console.log('  ok  ' + m); };
 try {

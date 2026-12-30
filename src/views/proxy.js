@@ -1,6 +1,7 @@
 // Proxy page: the Scramjet web proxy, a privacy status for this device, and clearing of local session data.
 import { h, clear, toast, confirmDialog } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { proxyChoice } from '../lib/scramjet.js';
 import { privacyStatus, clearSessionData } from '../lib/privacy.js';
 
 export function render(root, ctx) {
@@ -36,6 +37,12 @@ export function render(root, ctx) {
     sjCard.append(h('h2', { text: 'Scramjet web proxy' }), h('p', { class: 'muted small', text: 'Browse full websites through this Kuso server using Scramjet.' }),
       h('p', { class: 'muted small', text: 'Pages loaded this way run on this site’s address, so only use it on a Kuso server you trust and avoid signing in to other sites through it.' }),
       h('a', { class: 'btn primary', href: '/scramjet/', text: 'Open web proxy' }));
+    if (hl.features.uv || hl.features.epoxy) { // extra engines from Interstellar's browser, shown only when the server has them installed
+      const c = proxyChoice(); const sel = (key, label, opts, cur, note) => h('label', { class: 'field' }, h('span', { text: label }), h('select', { 'data-pref': key, onChange: (e) => { ctx.store.set(key, e.target.value); toast('Saved. New pages use this.'); } }, opts.map(([v, t]) => h('option', { value: v, selected: v === cur || undefined, text: t }))), h('small', { class: 'muted', text: note }));
+      sjCard.append(h('h3', { text: 'Engine and connection' }),
+        hl.features.uv ? sel('proxy.engine', 'Proxy engine', [['scramjet', 'Scramjet (default)'], ['uv', 'Ultraviolet']], c.engine, 'Try Ultraviolet if a site will not load with Scramjet.') : null,
+        hl.features.epoxy ? sel('proxy.transport', 'Connection', [['libcurl', 'libcurl (default)'], ['epoxy', 'Epoxy (end-to-end encrypted)']], c.transport, 'Applies to Ultraviolet and the classic Scramjet engine.') : null);
+    }
     sjHost.prepend(sjCard);
   }).catch(() => {});
   paintAll();

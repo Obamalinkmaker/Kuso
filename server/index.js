@@ -1,5 +1,6 @@
 import { hardenWisp } from './wisp.js';
 import { createLegacyScramjet } from './scramjet-legacy.js';
+import { createProxyExtras, withExtras } from './uv.js';
 import { loadConfig } from './config.js';
 import { createApp } from './app.js';
 import { restoreBackup, startBackup } from './services/backup.js';
@@ -19,6 +20,16 @@ if (cfg.scramjet.enabled) {
       if (!wisp) throw new Error('needs @mercuryworkshop/wisp-js');
       scramjet = createLegacyScramjet({ scramjetPath, libcurlPath, baremuxPath, wisp });
     } catch (e) { why.push('legacy engine: ' + (e.code === 'ERR_MODULE_NOT_FOUND' ? 'packages not installed' : e.message)); }
+  }
+  if (scramjet) { // Ultraviolet and the Epoxy transport (from Interstellar) are optional extras on top of whichever engine started
+    const dir = async (name, key) => { try { const m = await import(name); return (m.default || m)[key] || m[key] || null; } catch { return null; } };
+    const uvPath = await dir('@titaniumnetwork-dev/ultraviolet', 'uvPath');
+    const epoxyPath = await dir('@mercuryworkshop/epoxy-transport', 'epoxyPath');
+    const baremuxPath = await dir('@mercuryworkshop/bare-mux/node', 'baremuxPath');
+    const extras = createProxyExtras({ uvPath, epoxyPath, baremuxPath });
+    scramjet = withExtras(scramjet, extras);
+    if (extras.uv || extras.epoxy) console.log(`Extra proxy options available: ${[extras.uv && 'Ultraviolet', extras.epoxy && 'Epoxy transport'].filter(Boolean).join(', ')}.`);
+    if (!epoxyPath) console.warn('Epoxy transport assets were not detected. The installed package does not expose the path Kuso expects; Epoxy is reported unavailable rather than being treated as enabled.');
   }
   if (scramjet) console.log(`Scramjet web proxy enabled (${scramjet.engine} engine, ${cfg.scramjet.requireLogin ? 'login required' : 'OPEN TO EVERYONE'}${cfg.scramjet.origin ? ', separate origin ' + cfg.scramjet.origin : ''}).`);
   else { console.error('The web proxy is always on, but no Scramjet engine could start. Run `npm install` and check the messages below.'); why.forEach((w) => console.error('  - ' + w)); console.error('Kuso is running WITHOUT the web proxy until this is fixed (usually: run `npm install`, then restart).'); }

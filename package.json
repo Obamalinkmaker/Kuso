@@ -12,13 +12,18 @@
     "@mercuryworkshop/wisp-js": "0.4.1",
     "@mercuryworkshop/scramjet": "https://github.com/MercuryWorkshop/scramjet/releases/download/v1.1.0/mercuryworkshop-scramjet-1.1.0.tgz",
     "@mercuryworkshop/libcurl-transport": "^1.5.2",
-    "@mercuryworkshop/bare-mux": "^2.1.7"
+    "@mercuryworkshop/bare-mux": "^2.1.7",
+    "@titaniumnetwork-dev/ultraviolet": "^3.2.10",
+    "@mercuryworkshop/epoxy-transport": "file:vendor/mercuryworkshop-epoxy-transport-2.1.28-epx.e5f13bb.tgz"
+  },
+  "overrides": {
+    "@mercuryworkshop/epoxy-tls": "file:vendor/mercuryworkshop-epoxy-tls-2.1.19-1-e5f13bb.tgz"
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "migrate": "node --disable-warning=ExperimentalWarning server/migrate.js",
     "check": "node scripts/check-syntax.mjs",
-    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js test/play.test.js test/migrate-music.test.js test/scramjet.test.js test/shortcuts.test.js test/guard.test.js test/cloud.test.js test/translate.test.js test/themes.test.js test/avatar.test.js test/browser-state.test.js test/backup.test.js test/profile.test.js test/owner.test.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js test/play.test.js test/migrate-music.test.js test/scramjet.test.js test/shortcuts.test.js test/guard.test.js test/cloud.test.js test/translate.test.js test/themes.test.js test/avatar.test.js test/browser-state.test.js test/backup.test.js test/proxy-extras.test.js test/profile.test.js test/owner.test.js",
     "test:e2e": "node --disable-warning=ExperimentalWarning test/e2e.mjs",
     "setup": "node scripts/setup.mjs",
     "flatten-covers": "node scripts/flatten-covers.mjs",

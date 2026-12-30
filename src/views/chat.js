@@ -19,7 +19,7 @@ async function chatBody(root, ctx) {
   const seen = new Set();
   const name = h('input', { type: 'text', maxlength: 24, placeholder: 'Your name', 'aria-label': 'Your display name', value: ctx.cloudAccount?.name || ctx.store.get('chat.name', '') });
   const log = h('div', { class: 'chat-log', role: 'log', 'aria-label': 'Chat messages', 'aria-live': 'polite' });
-  const input = h('input', { type: 'text', maxlength: 500, placeholder: 'Write a message…', 'aria-label': 'Message', autocomplete: 'off' });
+  const input = h('input', { type: 'text', maxlength: 500, placeholder: 'Write a message or paste a direct GIF link…', 'aria-label': 'Message', autocomplete: 'off' });
   const err = h('p', { class: 'small', role: 'alert', style: { color: 'var(--danger)', minHeight: '1.2em', margin: 0 } });
   const send = h('button', { class: 'btn primary', type: 'submit' }, icon('send', 18), 'Send');
   const empty = h('p', { class: 'empty', text: 'No messages yet. Be the first to say hello.' });
@@ -28,7 +28,11 @@ async function chatBody(root, ctx) {
     const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
     for (const m of list) {
       if (seen.has(m.id)) continue; seen.add(m.id); lastId = Math.max(lastId, m.id); empty.remove();
-      log.append(h('div', { class: 'msg' + (m.name === name.value.trim() ? ' me' : '') }, h('span', { class: 'who', text: `${m.name} · ${new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` }), m.text));
+      const body = h('div', { class: 'msg' + (m.name === name.value.trim() ? ' me' : '') }, h('span', { class: 'who', text: `${m.name} · ${new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` }));
+      const gifUrl = /^https:\/\/[^\s]{1,1800}\.(?:gif)(?:\?[^\s]*)?$/i.exec(m.text.trim());
+      if (gifUrl) body.append(h('a', { href: gifUrl[0], target: '_blank', rel: 'noopener noreferrer', text: 'Open shared GIF' }), h('img', { src: gifUrl[0], alt: 'Shared GIF', loading: 'lazy', referrerpolicy: 'no-referrer', style: { display: 'block', maxWidth: 'min(100%, 320px)', maxHeight: '220px', objectFit: 'contain', borderRadius: '10px', marginTop: '.4rem' } }));
+      else body.append(m.text);
+      log.append(body);
     }
     if (stick) log.scrollTop = log.scrollHeight;
   }

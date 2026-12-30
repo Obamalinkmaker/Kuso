@@ -8,8 +8,12 @@ export async function scramjetAvailable(ctx) {
   try { await ctx.cloudAccount?.ready; const hl = await ctx.health(); return Boolean(hl.features?.scramjet && (hl.scramjetOpen || ctx.cloudAccount?.proxy)); } catch { return false; }
 }
 /** Resolves to the address to put in a frame. With a separate proxy domain the server first issues a one-time ticket. */
+const pref = (k) => { try { return JSON.parse(localStorage.getItem('kuso:' + k)); } catch { return null; } };
+/** The engine and connection chosen on the Proxy page. Defaults add nothing to the address. */
+export function proxyChoice() { return { engine: pref('proxy.engine') === 'uv' ? 'uv' : 'scramjet', transport: pref('proxy.transport') === 'epoxy' ? 'epoxy' : 'libcurl' }; }
 export async function scramjetEmbedUrl(url) {
-  const next = `/scramjet/?embed=1&goto=${encodeURIComponent(url)}`;
+  const c = proxyChoice();
+  const next = `/scramjet/?embed=1&goto=${encodeURIComponent(url)}${c.engine === 'uv' ? '&engine=uv' : ''}${c.transport === 'epoxy' ? '&transport=epoxy' : ''}`;
   try {
     const hl = await (await fetch('/api/health')).json();
     if (!hl.scramjetOrigin) return next;

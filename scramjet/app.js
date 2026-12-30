@@ -10,6 +10,24 @@ function showError(message, details = '') { wrapper.hidden = true; $('sj-error-b
 
 const loadScript = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('Could not load ' + src)); document.head.append(el); });
 let engine = 'bootstrap';
+const PARAMS = new URL(location.href).searchParams;
+const USE_UV = PARAMS.get('engine') === 'uv'; // chosen on the Proxy page: Ultraviolet instead of Scramjet
+const TRANSPORT = PARAMS.get('transport') === 'epoxy' ? 'epoxy' : 'libcurl'; // how the connection to the site is made (libcurl, or Epoxy's end-to-end encryption)
+const wispUrl = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/wisp/';
+async function setTransport() { // shared by the legacy Scramjet engine and Ultraviolet (both talk through bare-mux)
+  const conn = new globalThis.BareMux.BareMuxConnection(USE_UV ? '/uvbare/worker.js' : '/baremux/worker.js');
+  const path = TRANSPORT === 'epoxy' ? '/epoxy/index.mjs' : '/libcurl/index.mjs';
+  if ((await conn.getTransport()) !== path) await conn.setTransport(path, [TRANSPORT === 'epoxy' ? { wisp: wispUrl() } : { websocket: wispUrl() }]);
+}
+// Ultraviolet (from Interstellar's browser): a service worker that controls only /~/uv/.
+async function initUvEngine() {
+  await loadScript('/uvlib/uv.bundle.js'); await loadScript('/uvlib/uv.config.js'); await loadScript('/uvbare/index.js');
+  if (!navigator.serviceWorker) throw new Error(location.protocol !== 'https:' ? 'Service workers need https (or localhost).' : 'This browser does not support service workers.');
+  const reg = await navigator.serviceWorker.register('/uvsw.js', { scope: '/~/uv/' });
+  if (!reg.active) await new Promise((ok) => { const w = reg.installing || reg.waiting; if (!w) return ok(); const on = () => { if (w.state === 'activated') { w.removeEventListener('statechange', on); ok(); } }; w.addEventListener('statechange', on); on(); });
+  await setTransport();
+  controller = { uv: true };
+}
 
 async function initBootstrapEngine() {
   await loadScript('/bootstrap-init.js');
@@ -36,14 +54,12 @@ async function initLegacyEngine() {
   await sj.init();
   const reg = await navigator.serviceWorker.register('/sjsw.js', { scope: '/~/sj/' });
   if (!reg.active) await new Promise((ok) => { const w = reg.installing || reg.waiting; if (!w) return ok(); const on = () => { if (w.state === 'activated') { w.removeEventListener('statechange', on); ok(); } }; w.addEventListener('statechange', on); on(); });
-  const conn = new globalThis.BareMux.BareMuxConnection('/baremux/worker.js');
-  const wisp = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/wisp/';
-  if ((await conn.getTransport()) !== '/libcurl/index.mjs') await conn.setTransport('/libcurl/index.mjs', [{ websocket: wisp }]);
+  await setTransport();
   controller = sj;
 }
 
 async function init() {
-  if (engine === 'legacy') { await initLegacyEngine(); } else { await initBootstrapEngine(); }
+  if (USE_UV) { await initUvEngine(); } else if (engine === 'legacy') { await initLegacyEngine(); } else { await initBootstrapEngine(); }
 }
 
 // Anything that is not a web address is searched (DuckDuckGo by default; the KUSO browser passes its own engine's results page).
@@ -59,7 +75,10 @@ async function navigate(raw) {
   if (!controller) await init();
   let url = toUrl(raw);
   let parsed; try { parsed = new URL(url); } catch { throw new Error('That does not look like a web address.'); }
-  if (engine === 'legacy') {
+  if (USE_UV) {
+    if (!frame) { frame = { frame: document.createElement('iframe') }; frame.frame.id = 'sj-frame'; frame.frame.title = 'Proxied page'; frameEl.replaceWith(frame.frame); }
+    frame.frame.src = globalThis.__uv$config.prefix + globalThis.__uv$config.encodeUrl(parsed.href); urlBar.textContent = parsed.href;
+  } else if (engine === 'legacy') {
     if (!frame) { frame = controller.createFrame(); frame.frame.id = 'sj-frame'; frame.frame.title = 'Proxied page'; frameEl.replaceWith(frame.frame); }
     frame.go(parsed.href); urlBar.textContent = parsed.href;
   } else await frame.go(parsed.href);
@@ -75,6 +94,6 @@ form.addEventListener('submit', (e) => { e.preventDefault(); navigate(address.va
     engine = st.engine === 'legacy' ? 'legacy' : 'bootstrap';
     status.textContent = 'Ready.'; if (EMBED) status.hidden = true;
     const qs = new URL(location.href).searchParams; const goto = qs.get('goto') || qs.get('url'); // ?url= works too, for links and bookmarks
-    if (goto) { history.replaceState(null, '', EMBED ? location.pathname + '?embed=1' : location.pathname); address.value = goto; navigate(goto).catch((err) => showError(err.message, err.stack || '')); }
+    if (goto) { history.replaceState(null, '', (EMBED ? location.pathname + '?embed=1' : location.pathname) + (USE_UV ? (EMBED ? '&' : '?') + 'engine=uv' : '') + (TRANSPORT === 'epoxy' ? (EMBED || USE_UV ? '&' : '?') + 'transport=epoxy' : '')); address.value = goto; navigate(goto).catch((err) => showError(err.message, err.stack || '')); }
   } catch (e) { status.textContent = 'The web proxy is not available on this server (' + e.message + ').'; form.hidden = true; }
 })();

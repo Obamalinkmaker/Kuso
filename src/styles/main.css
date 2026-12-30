@@ -453,3 +453,19 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   .movies-live-frame-wrap, .movies-live-frame { min-height: 70vh; height: 70vh; }
 }
 
+
+
+/* Diagnostics and module manager */
+.diagnostic-row { align-items: flex-start; padding: .65rem .75rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.diagnostic-row p { margin: .2rem 0 0; }
+.diagnostic-dot { font-weight: 800; font-size: 1.05rem; line-height: 1.3; }
+.module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: .7rem; }
+.module-card { min-width: 0; padding: .85rem; }
+.module-card p { margin: 0; }
+.module-card .badge { margin-left: auto; padding: .15rem .45rem; border: 1px solid var(--border); border-radius: 99px; color: var(--muted); }
+@media (max-width: 560px) {
+  .diagnostic-row { gap: .55rem; padding: .6rem; }
+  .module-grid { grid-template-columns: 1fr; }
+  .settings-nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .4rem; scrollbar-width: thin; }
+  .settings-nav .chip { flex: 0 0 auto; }
+}

@@ -199,12 +199,14 @@ test('owner changes the password on the Account page: it survives restarts until
   a = await start('brand-new-env-pass'); try { assert.equal(await login(a, 'brand-new-env-pass'), 200); assert.equal(await login(a, 'picked-in-the-app'), 401); } finally { a.server.close(); }
 });
 
-test('by default the web proxy is open: guests can use it without signing in', async () => {
-  const a = createApp(loadConfig({ DB_PATH: join(dir, 'open.sqlite'), SCRAMJET_ENABLED: 'true', QUIET: '1' }), { scramjet: { routeRequest(req, res) { if (req.url === '/bootstrap-init.js') { res.writeHead(200); res.end('//init'); return true; } return false; }, routeUpgrade() { return false; } } });
+test('proxy integration is disabled by default and login is required when enabled', async () => {
+  const defaults = loadConfig({ DB_PATH: join(dir, 'default-proxy.sqlite'), QUIET: '1' });
+  assert.equal(defaults.scramjet.enabled, false);
+  assert.equal(defaults.scramjet.requireLogin, true);
+  const a = createApp(loadConfig({ DB_PATH: join(dir, 'closed.sqlite'), SCRAMJET_ENABLED: 'true', QUIET: '1' }), { scramjet: { routeRequest(req, res) { if (req.url === '/bootstrap-init.js') { res.writeHead(200); res.end('//init'); return true; } return false; }, routeUpgrade() { return false; } } });
   await new Promise((r) => a.server.listen(0, '127.0.0.1', r)); const b = `http://127.0.0.1:${a.server.address().port}`;
   try {
-    const hl = await (await fetch(b + '/api/health')).json(); assert.equal(hl.features.scramjet, true); assert.equal(hl.scramjetOpen, true);
-    assert.equal((await fetch(b + '/bootstrap-init.js')).status, 200, 'a guest gets the proxy assets');
-    assert.equal((await (await fetch(b + '/scramjet-status')).json()).signedIn, true);
+    const hl = await (await fetch(b + '/api/health')).json(); assert.equal(hl.features.scramjet, true); assert.equal(hl.scramjetOpen, false);
+    assert.equal((await fetch(b + '/bootstrap-init.js')).status, 401, 'guest access is refused');
   } finally { a.server.close(); }
 });

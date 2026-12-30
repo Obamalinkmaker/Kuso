@@ -6,8 +6,8 @@ import { randomBytes } from 'node:crypto';
 import { currentUserFromHeaders } from './auth.js';
 import { json, parseCookies } from './http.js';
 
-const ASSET_PREFIXES = ['/scram/', '/controller/', '/clients/', '/libcurl/', '/baremux/'];
-const ASSET = (p) => p === '/bootstrap-init.js' || p === '/sjsw.js' || ASSET_PREFIXES.some((x) => p.startsWith(x));
+const ASSET_PREFIXES = ['/scram/', '/controller/', '/clients/', '/libcurl/', '/baremux/', '/uvlib/', '/epoxy/', '/uvbare/'];
+const ASSET = (p) => p === '/bootstrap-init.js' || p === '/sjsw.js' || p === '/uvsw.js' || ASSET_PREFIXES.some((x) => p.startsWith(x));
 const PX_COOKIE = 'kuso_px';
 const TICKET_MS = 60_000, SESSION_MS = 12 * 3600_000, MAX = 5000;
 

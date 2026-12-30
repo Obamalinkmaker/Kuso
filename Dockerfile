@@ -3,6 +3,8 @@ FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0 DB_PATH=/data/kuso.sqlite
 COPY package.json ./
+# The package manifest references local vendored tarballs, so they must exist before npm install.
+COPY vendor ./vendor
 # Build tools: some Scramjet/Wisp dependencies may compile native add-ons (the Scramjet demo's own Dockerfile installs the same).
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates git && rm -rf /var/lib/apt/lists/*
 # Installs the web proxy packages. The build fails loudly if they cannot be installed, so a deployed site never runs without the proxy.

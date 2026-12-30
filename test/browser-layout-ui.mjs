@@ -1,0 +1,28 @@
+// Browser: tabs down the side, hide the tab bar, pop a tab out into a blank window, and the inspect button's failure message.
+import { createRequire } from 'node:module'; import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { loadConfig } from '../server/config.js'; import { createApp } from '../server/app.js';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const app = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'm-')), 't.sqlite'), SCRAMJET_ENABLED: 'false', QUIET: '1' }));
+await new Promise((r) => app.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${app.server.address().port}`;
+let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); if (!c) fails++; };
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const p = await ctx.newPage();
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+await p.goto(base + '/#/browse'); await p.waitForSelector('.omnibar input');
+await p.fill('.omnibar input', base + '/img/games/custom.svg'); await p.keyboard.press('Enter'); await p.waitForSelector('.pageframe iframe', { state: 'attached' });
+const more = () => p.click('[aria-label="More browser actions"]');
+const box = async (sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; }, sel);
+let s0 = await box('.tabstrip'), st0 = await box('.stage'); ok(s0.b <= st0.t + 1, 'tabs start across the top, above the page');
+await more(); await p.getByText('Use tabs down the side').click(); await p.waitForTimeout(200);
+let s1 = await box('.tabstrip'), st1 = await box('.stage'); ok(s1.r <= st1.l + 1 && s1.w > 60 && s1.w < 260, 'tabs move down the side, left of the page: ' + Math.round(s1.w) + 'px wide');
+ok(st1.b > 600, 'the page still fills the window height');
+await p.reload(); await p.waitForSelector('.tabstrip'); ok(await p.evaluate(() => document.querySelector('#view').classList.contains('tabs-vertical')), 'the layout is remembered after a reload');
+await more(); await p.getByText('Hide the tab bar').click(); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.tabstrip')).display) === 'none', 'the tab bar can be hidden');
+const st2 = await box('.stage'); ok(st2.l < 30, 'the page widens into the freed space');
+await more(); await p.getByText('Show the tab bar').click(); await more(); await p.getByText('Use tabs across the top').click(); await p.waitForTimeout(150);
+s0 = await box('.tabstrip'); ok(!(await p.evaluate(() => document.querySelector('#view').classList.contains('tabs-vertical'))) && s0.w > 600, 'and back to tabs across the top');
+await p.evaluate(() => document.querySelector('.pageframe iframe').focus());
+await more(); const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }), p.getByText('Pop out this tab in a blank window').click()]);
+await pop.waitForSelector('iframe'); ok(pop.url() === 'about:blank' && (await pop.locator('iframe').getAttribute('src')).includes('/img/games/custom.svg'), 'pop out opens a blank window holding the page');
+await pop.close();
+await more(); await p.getByText('Inspect this page').click(); await p.waitForSelector('.toast', { timeout: 3000 }); ok(/inspect/i.test(await p.locator('.toast').first().innerText()), 'inspect says plainly when a page cannot be inspected');
+await b.close(); await app.close(); console.log(fails ? fails + ' FAILED' : 'browser-layout-ui: all passed'); process.exit(fails ? 1 : 0);

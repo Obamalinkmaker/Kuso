@@ -139,6 +139,25 @@ export async function render(root, ctx) {
   const h12 = ctx.store.get('settings.hour12', undefined); hour.value = h12 === undefined ? 'auto' : h12 ? '12' : '24';
   const recordHistory = h('input', { type: 'checkbox', id: 'rec', checked: ctx.store.get('settings.recordHistory', true) !== false, onChange: (e) => { ctx.store.set('settings.recordHistory', e.target.checked); toast(e.target.checked ? 'History will be recorded' : 'History recording is off'); } });
 
+  // Full local-data backup: separate from the appearance-only export above.
+  const fullBackupInput = h('input', { type: 'file', accept: 'application/json,.json', class: 'sr-only', 'aria-label': 'Choose a Kuso backup file', onChange: async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+    try {
+      if (f.size > 8 * 1024 * 1024) throw new Error('That backup is too large (8 MB maximum).');
+      const payload = JSON.parse(await f.text());
+      if (!payload || !['kuso', 'zyro'].includes(payload.app) || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data) || typeof payload.version !== 'number' || payload.version > SCHEMA_VERSION) throw new Error('This is not a compatible Kuso backup.');
+      const count = Object.keys(payload.data).length;
+      if (!(await confirmDialog(`Import ${count} saved data entries? Matching settings, bookmarks, apps and other saved items will be replaced by the backup. This cannot be undone.`, 'Import Kuso backup'))) return;
+      const imported = ctx.store.importAll(payload);
+      toast(`Imported ${imported} saved entries. Reloading…`);
+      setTimeout(() => location.reload(), 700);
+    } catch (err) { toast(err.name === 'SyntaxError' ? 'That backup is not valid JSON.' : err.message, 'err'); }
+  } });
+  const exportFullBackup = () => {
+    try { download('kuso-full-backup.json', JSON.stringify(ctx.store.exportAll(), null, 2)); toast('Kuso backup exported'); }
+    catch (err) { toast('Could not export backup: ' + err.message, 'err'); }
+  };
+
   // ---- export / import ----
   const importInput = h('input', { type: 'file', accept: 'application/json,.json', class: 'sr-only', id: 'imp', onChange: async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -283,7 +302,7 @@ export async function render(root, ctx) {
     noMatch.hidden = shown > 0;
   }
   const settingsNav = h('nav', { class: 'settings-nav row chips', 'aria-label': 'Settings categories' },
-    ...['Browser & tabs', ctx.cloudAccount.proxy ? 'Proxy & cloaking' : 'Tab cloaking', 'Themes', 'Wallpaper', 'Colour and accessibility', 'Look and feel', 'Sidebar', 'Home page', 'Search engines', 'Privacy and data', 'Keyboard shortcuts'].map((name) => {
+    ...['Browser & tabs', ctx.cloudAccount.proxy ? 'Proxy & cloaking' : 'Tab cloaking', 'Themes', 'Wallpaper', 'Colour and accessibility', 'Look and feel', 'Sidebar', 'Home page', 'Search engines', 'Module manager', 'Browser diagnostics', 'Privacy and data', 'Keyboard shortcuts'].map((name) => {
       const id = 'settings-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       return h('button', { class: 'chip', type: 'button', onClick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, name);
     }));
@@ -327,11 +346,47 @@ export async function render(root, ctx) {
         h('a', { class: 'btn', href: '#/home' }, icon('home', 16), ' See it on the home page')),
       section('Home page', h('p', { class: 'muted small', text: 'Rearrange, hide and add widgets, choose a layout and keep your own shortcuts.' }), h('a', { class: 'btn', href: '#/home', onClick: () => ctx.store.set('home.editOnOpen', true) }, icon('sliders', 16), ' Customize the home page')),
       section('Search engines', h('p', { class: 'muted small', text: 'Used by the address bars and the home search. Add any site that has a search address with %s where the words go.' }), h('label', { class: 'field' }, 'Home page search engine', homeEng), h('p', { class: 'muted small', text: 'Used for searches typed on the Home page (the search bar at the top while you are on Home, and the Home search box). Everywhere else uses the default engine below.' }), h('h3', { text: 'Default engine for the address bars' }), engHost, h('h3', { text: 'Add a search engine' }), engForm, searchErr, shortcutsCard()),
+      section('Browser diagnostics',
+        h('p', { class: 'muted small', text: 'Run local checks to see which browser features Kuso can use. These checks do not send your browsing history or page contents.' }),
+        (() => {
+          const output = h('div', { class: 'diagnostic-results stack', 'aria-live': 'polite' });
+          const run = () => {
+            clear(output);
+            const checks = [
+              ['Browser storage', (() => { try { const k = '__kuso_diag__'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return [true, 'Local storage can be read and written.']; } catch { return [false, 'Local storage is unavailable or blocked.']; } })()],
+              ['IndexedDB', [!!window.indexedDB, window.indexedDB ? 'IndexedDB API is available.' : 'IndexedDB is unavailable.']],
+              ['Audio playback', [!!(window.Audio && document.createElement('audio').canPlayType), window.Audio ? 'HTML audio is supported.' : 'HTML audio is unavailable.']],
+              ['Media Session', [!!navigator.mediaSession, navigator.mediaSession ? 'System media controls are supported.' : 'System media controls are not supported in this browser.']],
+              ['Gamepad API', [!!navigator.getGamepads, navigator.getGamepads ? 'Gamepad API is available.' : 'Gamepad API is unavailable.']],
+              ['Secure context', [window.isSecureContext, window.isSecureContext ? 'This page is running in a secure context.' : 'Some browser APIs may be limited because this page is not secure.']],
+              ['Backend', [!!health.available, health.available ? 'Kuso backend responded successfully.' : 'Backend did not respond; local features may still work.']],
+              ['Search engines', [ctx.engines.list().length > 0, `${ctx.engines.list().length} search engine(s) are configured.`]],
+              ['Theme library', [THEMES.length > 0, `${THEMES.length} built-in themes are available.`]],
+              ['Viewport', [window.innerWidth > 0, `${window.innerWidth} × ${window.innerHeight} pixels${window.matchMedia('(max-width: 600px)').matches ? ' · narrow/mobile layout' : ''}.`]],
+            ];
+            checks.forEach(([name, result]) => output.append(h('div', { class: 'diagnostic-row row' }, h('span', { class: 'diagnostic-dot', 'aria-hidden': 'true', text: result[0] ? '✓' : '!' , style: { color: result[0] ? 'var(--success, #35a56b)' : 'var(--danger)' } }), h('div', { class: 'grow' }, h('b', { text: name }), h('p', { class: 'muted small', text: result[1] })), h('span', { class: 'small muted', text: result[0] ? 'Available' : 'Limited' }))));
+            output.append(h('p', { class: 'muted small', text: `Checked at ${new Date().toLocaleTimeString()}. A limited result is not necessarily an error; support varies by browser and device.` }));
+          };
+          run();
+          return h('div', { class: 'stack' }, output, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: run }, 'Run checks again')));
+        })()),
+      section('Module manager',
+        h('p', { class: 'muted small', text: 'Kuso keeps core browser components built in. This panel identifies the main modules and where to configure them; it does not install third-party code.' }),
+        h('div', { class: 'module-grid' },
+          ...[
+            ['Themes & appearance', 'Theme library, custom colors, wallpaper and accessibility controls.', 'Themes', 'settings-themes'],
+            ['Games & apps', 'Game catalogue, app shortcuts and recently played history.', 'Games & Apps', null],
+            ['Music player', 'Audius catalogue, playlists, queue and local audio playback.', 'Music', null],
+            ['Browser & tabs', 'Tabbed browsing, bookmarks, history and search engines.', 'Browser & tabs', 'settings-browser-tabs'],
+            ['Widgets & home', 'Home page widgets, shortcuts and layout controls.', 'Home page', 'settings-home-page'],
+            ['Notifications', 'In-app toast messages and playback/error feedback.', 'Privacy and data', 'settings-privacy-and-data'],
+          ].map(([name, desc, label, target]) => h('article', { class: 'card module-card stack' }, h('div', { class: 'row' }, h('b', { text: name }), h('span', { class: 'badge small', text: 'Built in' })), h('p', { class: 'muted small', text: desc }), target ? h('button', { class: 'btn sm', type: 'button', onClick: () => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, `Configure ${label}`) : h('span', { class: 'small muted', text: `${label} section in the sidebar` }))))),
       section('Privacy and data',
         h('p', { class: 'muted', text: 'Without an account, your settings, bookmarks, history, favorites, playlists and apps are stored in this browser only (localStorage and IndexedDB). When you are signed in, they are also saved to your Kuso account on the server so they follow you to other devices. Kuso cannot read your real browser\'s history.' }),
         h('p', { class: 'muted', text: 'Data leaves your device only when you use an optional feature: signing in syncs your saved data to this site\'s server; music search and streaming go through this site\'s server to Audius; chat messages go to this site\'s server; and any site you open in a tab or new window sees your visit as usual.' }),
         h('div', { class: 'notice' }, h('b', { text: 'Backend status: ' }), health.available ? `online. Accounts ${health.features.accounts ? 'on' : 'off'}, music ${health.features.music ? 'on' : 'off'}, chat ${health.features.chat ? 'on' : 'off'}.` : 'not available on this host. Core features work without it.'),
         h('p', { class: 'small muted', text: ctx.store.persistent ? 'Browser storage is available.' : 'Browser storage is blocked, so settings last only until you close this tab.' }),
+        h('div', { class: 'stack' }, h('h3', { text: 'Full Kuso backup' }), h('p', { class: 'small muted', text: 'Export or import your saved Kuso settings, bookmarks, history, app shortcuts, home layout, and other local preferences as a JSON file. This backup does not include uploaded wallpaper/font files or server-side account data.' }), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: exportFullBackup }, icon('download', 16), 'Export full backup'), h('button', { class: 'btn', type: 'button', onClick: () => fullBackupInput.click() }, icon('upload', 16), 'Import full backup'), fullBackupInput)),
         h('label', { class: 'row' }, recordHistory, h('span', { text: 'Remember pages I visit in Kuso tabs' })),
         h('div', { class: 'row' },
           h('button', { class: 'btn', type: 'button', onClick: () => { ctx.browser.clearHistory(); toast('Browsing history cleared'); } }, 'Clear history'),

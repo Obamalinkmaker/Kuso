@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'; import { mkdtempSync } from 'node:f
 import { loadConfig } from '../server/config.js'; import { createApp } from '../server/app.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL ') + m); if (!c) fails++; };
-const app = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'z-')), 't.sqlite'), SCRAMJET_ENABLED: 'false', QUIET: '1' }));
+const app = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'z-')), 't.sqlite'), SCRAMJET_ENABLED: 'false', OWNER_PASSWORD: '676767', QUIET: '1' }));
 await new Promise((r) => app.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${app.server.address().port}`;
 const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
 await p.route('https://web.cloudmoonapp.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<body>cloudmoon</body>' }));
@@ -19,7 +19,7 @@ const url = await p.evaluate(() => window.__kuso.browser.urlOf(window.__kuso.bro
 await p.goto(base + '/#/apps'); await p.waitForSelector('.app-tile'); ok((await p.locator('.app-tile', { hasText: 'GeForce NOW' }).count()) >= 1, 'GeForce NOW is in Apps');
 // with the proxy on and the owner signed in, GeForce NOW loads inside the page through Scramjet (fake engine stand-in)
 const fake = { routeRequest(req, res) { if (req.url === '/bootstrap-init.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end('//fake'); return true; } return false; }, routeUpgrade() { return false; } };
-const app2 = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'z-')), 't2.sqlite'), SCRAMJET_ENABLED: 'true', QUIET: '1' }), { scramjet: fake });
+const app2 = createApp(loadConfig({ DB_PATH: join(mkdtempSync(join(tmpdir(), 'z-')), 't2.sqlite'), SCRAMJET_ENABLED: 'true', OWNER_PASSWORD: '676767', QUIET: '1' }), { scramjet: fake });
 await new Promise((r) => app2.server.listen(0, '127.0.0.1', r)); const base2 = `http://127.0.0.1:${app2.server.address().port}`;
 const q = await (await b.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
 await q.goto(base2 + '/#/home'); const st = await q.evaluate(async () => (await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', username: 'L0ovyn', password: '676767' }) })).status); ok(st === 200, 'owner login works in the test server');

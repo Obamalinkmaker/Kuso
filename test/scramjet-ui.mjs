@@ -9,7 +9,7 @@ import net from 'node:net';
 const SEP = process.env.SEP === '1'; // separate proxy origin mode
 const probe = net.createServer(); await new Promise((r) => probe.listen(0, '127.0.0.1', r)); const port = probe.address().port; await new Promise((r) => probe.close(r));
 const base = `http://127.0.0.1:${port}`; const GUEST = process.env.GUEST === '1';
-const app = createApp(loadConfig({ DB_PATH: join(dir, 't.sqlite'), SCRAMJET_ENABLED: 'true', QUIET: '1', ...(GUEST ? { SCRAMJET_REQUIRE_LOGIN: 'true' } : {}), ...(SEP ? { SCRAMJET_ORIGIN: `http://localhost:${port}`, SCRAMJET_MAIN_ORIGIN: base } : {}) }), { scramjet: fake });
+const app = createApp(loadConfig({ DB_PATH: join(dir, 't.sqlite'), SCRAMJET_ENABLED: 'true', OWNER_PASSWORD: '676767', QUIET: '1', ...(GUEST ? { SCRAMJET_REQUIRE_LOGIN: 'true' } : {}), ...(SEP ? { SCRAMJET_ORIGIN: `http://localhost:${port}`, SCRAMJET_MAIN_ORIGIN: base } : {}) }), { scramjet: fake });
 await new Promise((r) => app.server.listen(port, '127.0.0.1', r));
 const browser = await chromium.launch(); const page = await browser.newPage();
 let code = 0; 

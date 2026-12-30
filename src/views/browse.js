@@ -15,12 +15,18 @@ import { readableDocs, langName } from '../lib/translate.js';
 import { openTranslate } from '../lib/translate-ui.js';
 
 const LOAD_TIMEOUT_MS = 10000;
-const AWAKE_FRAMES = 6; // pages kept loaded in the background; older ones sleep and reload when opened again
+const AWAKE_FRAMES = (() => {
+  // Adapt the warm-tab budget to the device instead of using one fixed value.
+  const memory = Number(globalThis.navigator?.deviceMemory) || 4;
+  const cores = Number(globalThis.navigator?.hardwareConcurrency) || 4;
+  return Math.max(2, Math.min(10, Math.min(Math.floor(memory * 1.5), Math.ceil(cores / 2) + 2)));
+})(); // older background tabs sleep and reload when revisited
 
 export async function render(root, ctx) {
   const b = ctx.browser;
   const viaScramjet = await scramjetActive(ctx);
   let reloadKey = 0;
+  let splitTabId = null;
   let libraryOpen = ctx.store.get('browser.libraryOpen', false);
   const translations = new Map(); // tab id -> handle of a translated page
   const frames = new Map(); // tab id -> { wrap, frame, url, key, state, attrs, cleanup }
@@ -37,6 +43,13 @@ export async function render(root, ctx) {
   const status = h('div', { class: 'bstatus', role: 'status' });
   const loadbar = h('div', { class: 'loadbar', hidden: true, 'aria-hidden': 'true' }, h('i'));
   const exitFs = h('button', { class: 'btn sm exit-fs', type: 'button', hidden: true, onClick: () => document.exitFullscreen?.() }, icon('fullscreen', 16), ' Exit fullscreen');
+  // Tab layout (from Interstellar's browser): tabs across the top or down the side, and a way to hide the tab bar.
+  const applyLayout = () => {
+    const vertical = ctx.store.get('browser.tabsLayout', 'horizontal') === 'vertical';
+    root.classList.toggle('tabs-vertical', vertical);
+    root.classList.toggle('tabs-collapsed', ctx.store.get('browser.tabsHidden', false) === true);
+    strip.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+  };
   const bar = createOmnibar(ctx, { onSubmit: (text) => navigate(text), placeholder: 'Search or enter a web address', label: 'Address bar' });
 
   const ibtn = (name, label, onClick, extra = {}) => h('button', { class: 'icon-btn' + (extra.cls ? ' ' + extra.cls : ''), type: 'button', 'aria-label': label, title: label, onClick, ...extra.attrs }, icon(name));
@@ -56,14 +69,16 @@ export async function render(root, ctx) {
   const fsBtn = ibtn('fullscreen', 'Fullscreen browsing', () => toggleFullscreen(), { cls: 'hide-sm' });
   const extBtn = h('a', { class: 'icon-btn hide-sm', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open in a new browser tab', title: 'Open in a new browser tab' }, icon('external'));
   const libBtn = ibtn('bookmark', 'Bookmarks, history and site settings', () => { libraryOpen = !libraryOpen; ctx.store.set('browser.libraryOpen', libraryOpen); paintLibraryToggle(); }, { attrs: { 'aria-pressed': 'false' } });
+  const splitBtn = ibtn('columns', 'Split view: choose a second tab', () => openSplitMenu(splitBtn), { cls: 'hide-sm' });
   const moreBtn = ibtn('dots', 'More browser actions', () => openMore(moreBtn));
   const disguise = createDisguise();
-  const navbar = h('div', { class: 'navbar', role: 'toolbar', 'aria-label': 'Browser controls' }, backBtn, fwdBtn, reloadBtn, homeBtn, h('div', { class: 'addr' }, bar.el), starBtn, viewBtn, translateBtn, permBtn, fsBtn, extBtn, libBtn, moreBtn);
+  const navbar = h('div', { class: 'navbar', role: 'toolbar', 'aria-label': 'Browser controls' }, backBtn, fwdBtn, reloadBtn, homeBtn, h('div', { class: 'addr' }, bar.el), starBtn, viewBtn, translateBtn, permBtn, fsBtn, splitBtn, extBtn, libBtn, moreBtn);
 
   const library = createLibrary(ctx, { onOpen: (url) => navigate(url), onChange: () => { paintTabs(); paintChrome(); } });
   const libHost = h('div', { class: 'lib-host' }, library.el);
   stage.append(status, loadbar, viewport, exitFs);
   root.append(h('h1', { class: 'sr-only', text: 'Browse' }), strip, navbar, stage, libHost);
+  applyLayout(); cleanups.push(() => root.classList.remove('tabs-vertical', 'tabs-collapsed'));
 
   // ---- navigation helpers ----
   function navigate(text) {
@@ -163,6 +178,18 @@ export async function render(root, ctx) {
   }
 
 
+  // ---- split view ----
+  function openSplitMenu(anchor) {
+    const choices = b.tabs.filter((t) => t.id !== b.activeId && b.urlOf(t)).map((t) => ({
+      label: `${t.title || hostOf(b.urlOf(t))}${t.id === splitTabId ? ' (currently split)' : ''}`,
+      checked: t.id === splitTabId,
+      onClick: () => { splitTabId = splitTabId === t.id ? null : t.id; paintViewport(); }
+    }));
+    choices.unshift({ label: 'Turn split view off', disabled: !splitTabId, onClick: () => { splitTabId = null; paintViewport(); } });
+    if (!choices.length || (choices.length === 1 && choices[0].disabled)) choices.push({ label: 'Open another tab with a page first', disabled: true });
+    openMenu(choices, { anchor, label: 'Split view' });
+  }
+
   // ---- translation ----
   function openTranslateFor() {
     const t = b.active; const url = b.urlOf(t); if (!url) return toast('Open a page first.');
@@ -218,6 +245,11 @@ export async function render(root, ctx) {
       { label: 'Close other tabs', disabled: b.tabs.length < 2, onClick: () => b.closeOthers(b.activeId) },
       { label: 'Pin / unpin this tab', icon: 'pin', onClick: () => (b.active.pinned ? b.unpin(b.activeId) : b.pin(b.activeId)) },
       { separator: true },
+      { label: 'Pop out this tab in a blank window', icon: 'external', disabled: !frames.get(b.activeId)?.frame, onClick: () => popOut() },
+      { label: 'Inspect this page', icon: 'command', disabled: !frames.get(b.activeId)?.frame, onClick: () => inspectPage() },
+      { label: ctx.store.get('browser.tabsLayout', 'horizontal') === 'vertical' ? 'Use tabs across the top' : 'Use tabs down the side', icon: 'sidebar', onClick: () => { ctx.store.set('browser.tabsLayout', ctx.store.get('browser.tabsLayout', 'horizontal') === 'vertical' ? 'horizontal' : 'vertical'); applyLayout(); } },
+      { label: ctx.store.get('browser.tabsHidden', false) ? 'Show the tab bar' : 'Hide the tab bar', icon: 'tabs', onClick: () => { ctx.store.set('browser.tabsHidden', !ctx.store.get('browser.tabsHidden', false)); applyLayout(); } },
+      { separator: true },
       ctx.cloudAccount.proxy ? { label: 'Proxy and connection', icon: 'wifi', onClick: () => ctx.go('proxy') } : null,
       { label: 'Search engines…', icon: 'search', onClick: () => ctx.go('settings') },
     ], { anchor, label: 'More browser actions' });
@@ -232,14 +264,37 @@ export async function render(root, ctx) {
     ], { anchor, label: 'Site permissions' });
   }
 
+  // ---- pop out and inspect ----
+  function popOut() {
+    const f = frames.get(b.activeId); const src = f?.frame?.src;
+    if (!src || src === 'about:blank') return toast('Open a page first.');
+    const w = window.open('about:blank', '_blank');
+    if (!w) return toast('Your browser blocked the pop-up. Allow pop-ups for this site and try again.', 'err');
+    const doc = w.document; doc.title = document.title;
+    const ico = document.querySelector('link[rel~="icon"]'); if (ico?.href) { const l = doc.createElement('link'); l.rel = 'icon'; l.href = ico.href; doc.head.appendChild(l); }
+    doc.body.style.cssText = 'margin:0;background:#000';
+    const fr = doc.createElement('iframe'); fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+    fr.setAttribute('allow', 'fullscreen; autoplay; clipboard-write; gamepad'); fr.src = src; doc.body.appendChild(fr);
+  }
+  function inspectPage() { // loads the Eruda console into the page. Only works when the page is on Kuso's own proxy address.
+    const fr = frames.get(b.activeId)?.frame; let win; let doc;
+    try { win = fr.contentWindow; doc = fr.contentDocument; } catch { /* cross-origin */ }
+    if (!win || !doc || !doc.head) return toast('This page cannot be inspected here. Pages opened through the Scramjet proxy can.', 'err');
+    if (win.eruda) { try { win.eruda._isInit ? win.eruda.destroy() : (win.eruda.init(), win.eruda.show()); } catch { /* ignore */ } return; }
+    const sc = doc.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/eruda';
+    sc.onload = () => { try { win.eruda.init(); win.eruda.show(); } catch { toast('The inspector could not start on this page.', 'err'); } };
+    sc.onerror = () => toast('The inspector could not be loaded (the page or your network blocked it).', 'err');
+    doc.head.appendChild(sc);
+  }
+
   // ---- fullscreen ----
   function toggleFullscreen() {
     if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
     if (!b.urlOf(b.active)) return toast('Open a page first.');
     if (!stage.requestFullscreen) return toast('Your browser does not support fullscreen here.', 'err');
-    stage.requestFullscreen().catch(() => toast('Fullscreen was blocked by your browser.', 'err'));
+    stage.requestFullscreen().then(() => { try { navigator.keyboard?.lock?.(['Escape']); } catch { /* not supported */ } }).catch(() => toast('Fullscreen was blocked by your browser.', 'err'));
   }
-  const onFs = () => { const on = document.fullscreenElement === stage; exitFs.hidden = !on; stage.classList.toggle('is-fs', on); fsBtn.setAttribute('aria-pressed', String(on)); };
+  const onFs = () => { const on = document.fullscreenElement === stage; if (!on) { try { navigator.keyboard?.unlock?.(); } catch { /* ignore */ } } exitFs.hidden = !on; stage.classList.toggle('is-fs', on); fsBtn.setAttribute('aria-pressed', String(on)); };
   document.addEventListener('fullscreenchange', onFs); cleanups.push(() => document.removeEventListener('fullscreenchange', onFs));
 
   // ---- toolbar state ----
@@ -297,7 +352,9 @@ export async function render(root, ctx) {
 
   function paintViewport() {
     const t = b.active; const url = b.urlOf(t);
-    for (const [id, f] of frames) { if (!b.tabs.some((x) => x.id === id)) destroyFrame(id); else f.wrap.hidden = id !== t.id; }
+    for (const [id, f] of frames) { if (!b.tabs.some((x) => x.id === id)) destroyFrame(id); else f.wrap.hidden = id !== t.id && id !== splitTabId; }
+    if (splitTabId && (!b.tabs.some((x) => x.id === splitTabId) || splitTabId === t.id || !b.urlOf(b.tab(splitTabId)))) splitTabId = null;
+    viewport.classList.toggle('split-view', !!splitTabId);
     viewport.querySelector('.newtab')?.remove();
     setLoading(false);
     if (!url) { viewport.append(newTabPage()); return; }
@@ -306,8 +363,15 @@ export async function render(root, ctx) {
     if (f && (f.url !== url || f.view !== t.view)) { destroyFrame(t.id); f = null; }
     if (!f) { f = buildFrame(t, url); frames.set(t.id, f); viewport.append(f.wrap); }
     f.wrap.hidden = false;
-    setLoading(f.state === 'loading');
-    lru = [t.id, ...lru.filter((x) => x !== t.id)];
+    if (splitTabId) {
+      const other = b.tab(splitTabId); const otherUrl = b.urlOf(other);
+      let second = frames.get(splitTabId);
+      if (second && (second.url !== otherUrl || second.view !== other.view)) { destroyFrame(splitTabId); second = null; }
+      if (!second) { second = buildFrame(other, otherUrl); frames.set(splitTabId, second); viewport.append(second.wrap); }
+      second.wrap.hidden = false;
+      lru = [t.id, splitTabId, ...lru.filter((x) => x !== t.id && x !== splitTabId)];
+    } else lru = [t.id, ...lru.filter((x) => x !== t.id)];
+    setLoading(f.state === 'loading' || (splitTabId && frames.get(splitTabId)?.state === 'loading'));
     for (const id of lru.slice(AWAKE_FRAMES)) destroyFrame(id); // let the oldest background tabs sleep
   }
 
@@ -315,6 +379,7 @@ export async function render(root, ctx) {
     const apps = ctx.apps.list(); const marks = b.bookmarks().slice(0, 6); const recent = b.recent(5);
     return h('div', { class: 'stack newtab', style: { padding: '1.25rem' } },
       h('h2', { text: b.active.private ? 'Private tab' : 'New tab' }),
+      !ctx.store.get('tutorial.browserSeen', false) ? h('div', { class: 'notice', role: 'note' }, h('b', { text: 'Quick browser tips' }), h('p', { class: 'small', text: 'Open tabs with +, use the tab menu to pin or group them, and choose Split view to compare two open pages side by side.' }), h('button', { class: 'btn sm', type: 'button', onClick: () => { ctx.store.set('tutorial.browserSeen', true); const n = document.querySelector('.newtab .notice'); n?.remove(); } }, 'Got it')) : null,
       h('p', { class: 'muted', text: b.active.private ? 'Pages you open in a private tab are not saved to history and this tab is not restored when you return. Websites can still see your IP address.' : 'Type a search or web address above. Sites that cannot be shown inside Kuso open in a normal browser tab.' }),
       h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onClick: () => newTab({ private: true }) }, icon('lock', 14), ' New private tab'), h('button', { class: 'btn sm', type: 'button', disabled: !b.closedTabs().length || undefined, onClick: () => b.reopenClosed() }, icon('reload', 14), ' Reopen closed tab')),
       h('div', null, h('h3', { text: 'Search engines' }), h('div', { class: 'row', role: 'group', 'aria-label': 'Search engines' }, [['Google', 'https://www.google.com/'], ['Brave', 'https://search.brave.com/'], ['DuckDuckGo', 'https://html.duckduckgo.com/html/'], ['Bing', 'https://www.bing.com/'], ['Startpage', 'https://www.startpage.com/'], ['Yahoo', 'https://search.yahoo.com/']].map(([n, u]) => h('button', { class: 'btn sm engine-tile', type: 'button', 'data-engine': n.toLowerCase(), onClick: () => navigate(u) }, icon('search', 14), ' ' + n)))),

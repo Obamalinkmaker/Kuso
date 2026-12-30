@@ -9,7 +9,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: 22.12.0    # node:sqlite needs Node 22.5 or newer
+        value: 22.13.0    # matches package.json engines (>=22.13)
       - key: OWNER_PASSWORD
         sync: false       # you will be asked for it in the dashboard
       - key: AUDIUS_API_KEY
